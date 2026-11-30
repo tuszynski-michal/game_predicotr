@@ -29,6 +29,7 @@ def solve_incremental_split(
     max_work: int = 3_000_000,
     full_training: bool = False,
     include_partial_train: bool = False,
+    buffer_photos: int = BUFFER_PHOTOS,
 ) -> CorrectionSplitResult:
     values = tuple(sorted(sources, key=lambda item: item.source_id))
     if not isinstance(max_work, int) or isinstance(max_work, bool) or max_work < 1:
@@ -66,7 +67,9 @@ def solve_incremental_split(
 
     if any(c.photos < 5 or c.boards < 15 for c in counts()[1:]):
         try:
-            initial = solve_correction_split(values, max_work=max_work, full_training=full_training)
+            initial = solve_correction_split(
+                values, max_work=max_work, full_training=full_training, buffer_photos=buffer_photos
+            )
         except CorrectionSplitError as error:
             # Report the exact protected counts which the fallback could not complete.
             error.role_counts = error.role_counts or counts()
@@ -93,7 +96,9 @@ def solve_incremental_split(
         for order_index, index in positions[group]:
             order = orders[order_index]
             # Components already collapse every unordered import.
-            for neighbor in order.photo_keys[max(0, index - 10) : index + 11]:
+            for neighbor in order.photo_keys[
+                max(0, index - buffer_photos) : index + buffer_photos + 1
+            ]:
                 work.take()
                 other = roles.get(components.find(neighbor))
                 if other is not None and other < 3 and other != role:
@@ -146,7 +151,7 @@ def solve_incremental_split(
             )
             work.take(len(positions[group]))
             # Reuse already protected neighborhoods, never create remote holdouts.
-            if distance <= BUFFER_PHOTOS:
+            if distance <= buffer_photos:
                 candidates.append((distance, group))
         for _, group in sorted(candidates):
             if existing + len(members[group]) <= 5 and safe(group, role):
@@ -155,7 +160,7 @@ def solve_incremental_split(
         if existing < 5:
             missing_reserves.append(f"{ROLES[role]}_RESERVE_SHORTFALL")
 
-    # Persist ten entire photos at every change of assigned role. Unassigned
+    # Persist the configured buffer at every change of assigned role. Unassigned
     # photos elsewhere remain free; they are neither controls nor test results.
     for order in orders:
         previous: tuple[int, int] | None = None
@@ -165,12 +170,12 @@ def solve_incremental_split(
                 continue
             if previous is not None and previous[1] != current_role:
                 left = previous[0] + 1
-                if index - left < BUFFER_PHOTOS:
+                if index - left < buffer_photos:
                     raise CorrectionSplitError(
                         "GRID_CORRECTION_PROTECTION_CONFLICT", "Protected roles lack ten photos."
                     )
-                start = left if current_role == 0 else index - BUFFER_PHOTOS
-                for key in order.photo_keys[start : start + BUFFER_PHOTOS]:
+                start = left if current_role == 0 else index - buffer_photos
+                for key in order.photo_keys[start : start + buffer_photos]:
                     group = components.find(key)
                     if roles.get(group, 3) != 3 or 3 not in allowed[group]:
                         raise CorrectionSplitError(

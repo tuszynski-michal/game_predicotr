@@ -387,6 +387,7 @@ def _candidates(
     *,
     full_training: bool = False,
     excluded_components: frozenset[str] = frozenset(),
+    buffer_photos: int = BUFFER_PHOTOS,
 ) -> tuple[_Candidate, ...]:
     size = len(order.photo_keys)
     photo_prefix, board_prefix = [[0] for _ in range(3)], [[0] for _ in range(3)]
@@ -450,18 +451,21 @@ def _candidates(
         add(((0, size, 3),))
     if order.method != "indivisible-import-v1" and len(positions) > 1:
         for roles in permutations(range(3), 2):
-            for first in range(1, size - BUFFER_PHOTOS):
-                add(((0, first, roles[0]), (first, first + 10, 3), (first + 10, size, roles[1])))
+            for first in range(1, size - buffer_photos):
+                tail = first + buffer_photos
+                add(((0, first, roles[0]), (first, tail, 3), (tail, size, roles[1])))
         for three_roles in permutations(range(3)):
-            for first in range(1, size - 21):
-                for second in range(first + 11, size - 10):
+            for first in range(1, size - 2 * buffer_photos - 1):
+                middle = first + buffer_photos
+                for second in range(middle + 1, size - buffer_photos):
+                    tail = second + buffer_photos
                     add(
                         (
                             (0, first, three_roles[0]),
-                            (first, first + 10, 3),
-                            (first + 10, second, three_roles[1]),
-                            (second, second + 10, 3),
-                            (second + 10, size, three_roles[2]),
+                            (first, middle, 3),
+                            (middle, second, three_roles[1]),
+                            (second, tail, 3),
+                            (tail, size, three_roles[2]),
                         )
                     )
     return tuple(sorted(found.values(), key=lambda candidate: candidate.tie))
@@ -472,6 +476,7 @@ def solve_correction_split(
     *,
     max_work: int = 3_000_000,
     full_training: bool = False,
+    buffer_photos: int = BUFFER_PHOTOS,
 ) -> CorrectionSplitResult:
     """Return a provisional immutable exact split; caller owns freeze and trust.
 
@@ -522,6 +527,7 @@ def solve_correction_split(
             work,
             full_training=full_training,
             excluded_components=excluded,
+            buffer_photos=buffer_photos,
         )
         next_states: dict[StateKey, tuple[_Candidate, ...]] = {}
         for (counts, pins), path in states.items():

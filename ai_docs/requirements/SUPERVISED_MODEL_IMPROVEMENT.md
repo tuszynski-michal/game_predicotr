@@ -454,3 +454,7 @@ Przygotowanie w tle z opcją `preparationOnly` zatrzymuje się po zapisaniu podg
 ### Pierwszy niezależny trening — TASK-1257
 
 Pierwsza niezależna wersja uczy detektor plansz i siatkę pól od zera na zatwierdzonych oznaczeniach jednej gry. Kompletne zdjęcia nadzorują wykrywanie plansz, a zatwierdzone plansze na zdjęciach częściowych dostarczają przykładów położenia węzłów. Admin ma pokazywać sposób rozpoczęcia treningu i braki pełnych zdjęć wymaganych do startu. Przypisana wersja dostarcza wyniku do porównania. Następne prywatne uczenie może korzystać z przypisanych wag po potwierdzeniu niezależnego pochodzenia tej samej gry. Ocenę dokładności Mumii A2 dopełnia ogląd wszystkich 15 wycinków na 100 odłożonych planszach. [D-619](../process/decisions/DECISION_LOG_2026.md#d-619--niezależny-pierwszy-trening-geometrii-gry)
+
+W pierwszym prywatnym treningu Gang A1 pozycje w tym samym imporcie nie
+wymagają bufora, gdy kolejność jest potwierdzona rozłącznymi zakresami.
+Ocena pozostaje rozłączna na poziomie zdjęć i znanych powiązań. [D-621](../process/decisions/DECISION_LOG_2026.md#d-621--podział-pierwszego-treningu-gang-a1)

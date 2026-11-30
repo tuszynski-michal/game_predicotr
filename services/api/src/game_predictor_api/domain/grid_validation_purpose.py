@@ -139,6 +139,7 @@ def refine_validation_purposes(
     assignments: dict[str, str],
     *,
     full_training: bool,
+    buffer_photos: int = BUFFER_PHOTOS,
 ) -> dict[str, Any]:
     """Explicit whole-component refinement, preserving all population and buffers.
 
@@ -211,7 +212,7 @@ def refine_validation_purposes(
             role = by_photo[photo]
             if role is None:
                 continue
-            if previous and role != previous[1] and index - previous[0] - 1 < BUFFER_PHOTOS:
+            if previous and role != previous[1] and index - previous[0] - 1 < buffer_photos:
                 raise GridCohortError(
                     "GRID_VALIDATION_BUFFER_REQUIRED", "Ten unique photos separate roles."
                 )

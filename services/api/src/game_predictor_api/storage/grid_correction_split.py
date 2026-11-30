@@ -16,6 +16,7 @@ from game_predictor_api.domain.grid_correction_policy import (
     SCREEN_CORRECTION_POLICY,
 )
 from game_predictor_api.domain.grid_correction_split import (
+    BUFFER_PHOTOS,
     ROLES,
     CorrectionSplitError,
     CorrectionSplitSource,
@@ -38,6 +39,7 @@ from game_predictor_api.domain.grid_learning_reference import source_reference
 from game_predictor_api.domain.grid_training_cohorts import GridCohortError, digest
 from game_predictor_api.storage.grid_preparation_progress import report_preparation
 from game_predictor_api.storage.grid_training_cohort_evidence import GridCohortEvidenceReader
+from game_predictor_api.storage.models import GameModel
 
 CORRECTIONS_POLICY = CORRECTION_POLICY
 
@@ -239,6 +241,12 @@ def prepare_split(
     purpose_aware = policy == "application-grid-corrections-v4"
     screen = policy == SCREEN_CORRECTION_POLICY or (purpose_aware and mode == "screen+grid")
     incremental = purpose_aware or policy in (CORRECTION_POLICY, SCREEN_CORRECTION_POLICY)
+    if private_from_scratch and screen and content_sampling is None:
+        game_row = repo.session.get(GameModel, game)
+        gang_photo_split = game_row is not None and game_row.code == "gang"
+    else:
+        gang_photo_split = False
+    buffer_photos = 0 if gang_photo_split else BUFFER_PHOTOS
     metadata = contexts(
         repo,
         game,
@@ -458,6 +466,7 @@ def prepare_split(
                 solver_sources,
                 full_training=screen,
                 include_partial_train=content_sampling is not None or private_from_scratch,
+                buffer_photos=buffer_photos,
             )
             if incremental
             else solve_correction_split(sources)
@@ -520,6 +529,7 @@ def prepare_split(
             else {}
         ),
         "solverVersion": solved.solver_version,
+        **({"photoSeparation": "gang-distinct-attested-photos-v1"} if gang_photo_split else {}),
         "sources": pins,
         "importIds": imports,
         "populationSha256": population_sha(rows),
@@ -540,7 +550,12 @@ def prepare_split(
         from game_predictor_api.domain.grid_validation_purpose import refine_validation_purposes
 
         result = refine_validation_purposes(
-            result, sources, metadata, validation_assignments or {}, full_training=screen
+            result,
+            sources,
+            metadata,
+            validation_assignments or {},
+            full_training=screen,
+            buffer_photos=buffer_photos,
         )
     if content_selection is not None:
         from game_predictor_api.domain.grid_cell_content import ContentError

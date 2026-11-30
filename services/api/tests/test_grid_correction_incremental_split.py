@@ -7,6 +7,27 @@ from game_predictor_api.domain.grid_correction_split import CorrectionSplitError
 from test_grid_correction_split import source
 
 
+def test_distinct_attested_photos_can_split_one_import_without_position_buffer():
+    values = [source(i, boards=9 if i < 21 else 0) for i in range(30)]
+    values[0] = replace(values[0], component_ids=("known-recording",))
+    values[1] = replace(values[1], component_ids=("known-recording",))
+
+    with pytest.raises(CorrectionSplitError) as rejected:
+        solve_incremental_split(values, full_training=True)
+    assert rejected.value.code == "GRID_CORRECTION_SPLIT_INFEASIBLE"
+
+    split = solve_incremental_split(values, full_training=True, buffer_photos=0)
+    assert [role.photos for role in split.role_counts] == [11, 5, 5]
+    assert not split.buffers
+    assignments = dict(split.assignments)
+    assert assignments[values[0].source_id] == assignments[values[1].source_id]
+
+    values[0] = replace(values[0], attestation_checksum_sha256="0" * 64)
+    with pytest.raises(CorrectionSplitError) as unordered:
+        solve_incremental_split(values, full_training=True, buffer_photos=0)
+    assert unordered.value.code == "GRID_CORRECTION_SPLIT_INFEASIBLE"
+
+
 def islands():
     return [
         replace(

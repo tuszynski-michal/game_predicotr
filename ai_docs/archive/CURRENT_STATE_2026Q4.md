@@ -6,6 +6,12 @@ last_updated: 2026-10-16
 
 # Current State — archiwum 2026Q4
 
+### TASK-1283 — Podział pierwszego treningu Gang A1 (done)
+
+- Plik: `tasks/completed/1283-gang-first-training-photo-split.md`.
+- Commit: **v1.7.704**.
+- Rozdział 11/5/5 zdjęć na rzeczywistych danych bez bufora listy importu. Zachowano kopie, znane nagrania, ochrony i minima.
+
 ### TASK-1282 — Cztery rogi w serii treningowej (done)
 
 - Plik: `tasks/completed/1282-reviewer-training-four-corners.md`.

@@ -457,6 +457,12 @@ The private operator staging payload is not part of Git or external audit packag
 
 ## Detector corrections and bounded rescue (TASK-1157, D-586)
 
+For the first private Gang A1 screen+grid training, D-621 sets the positional
+buffer to zero on attested photo order. The split records and hashes
+`photoSeparation=gang-distinct-attested-photos-v1`. Copy/recording components,
+historical anchors, an indivisible unattested import and role minima still
+govern partitioning. The evidence remains photo-only.
+
 `application-grid-corrections-v3` / `application-grid-snapshot-v3` use
 `screen-grid-corrections-v1` preset v3 and split `grid-correction-split-v3`.
 The existing split solver applies full qualification per role, not to the global

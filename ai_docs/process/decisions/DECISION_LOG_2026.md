@@ -16,6 +16,19 @@ początku tego pliku (najnowsze pierwsze), a wiersz indeksu dodaj w
 
 
 
+## D-621 — Podział pierwszego treningu Gang A1
+
+Status: accepted. Data: 2026-11-30. TASK-1283.
+
+Operator polecił traktować zdjęcia Gang A1 jako odrębne ujęcia także we
+wspólnym imporcie. Dokumentacja pilota wiąże 30 zdjęć z 15 katalogami i
+rozłącznymi zakresami układów. Pierwszy prywatny trening detektora i siatki
+Gang A1 z potwierdzoną kolejnością pomija bufor wynikający wyłącznie z
+sąsiedztwa na liście importu. Trzy role i ich minima, nierozłączne kopie i
+znane powiązania nagrań, ochrona historycznych danych i niejednoznacznych
+importów pozostają wymagane. Podział daje dowód rozdzielności zdjęć i
+znanych powiązań. Niezależność sesji pozostaje niepotwierdzona.
+
 ## D-620 — Partie podejrzanych siatek Mumii A2
 
 Status: accepted. Data: 2026-11-19. TASK-1265.

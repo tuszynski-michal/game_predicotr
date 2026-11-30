@@ -5,7 +5,9 @@ import json
 from dataclasses import fields, replace
 from datetime import UTC, datetime
 from pathlib import Path
+from types import SimpleNamespace
 from typing import cast
+from unittest.mock import Mock
 from uuid import UUID, uuid4
 
 import cv2
@@ -42,6 +44,17 @@ from game_predictor_api.domain.image_reviews import ImageReviewGeometryPoint
 from game_predictor_api.domain.jobs import JobConflictError, JobError, JobNotFoundError
 from game_predictor_api.domain.symbol_model_snapshots import bootstrap_symbol_model_snapshot
 from game_predictor_api.main import create_app
+from game_predictor_api.storage.board_cell_geometry_pending_repository import (
+    SqlAlchemyBoardCellGeometryPendingRepository,
+)
+from game_predictor_api.storage.models import (
+    ImageBoardGeometryPendingModel,
+    ImageImportJobFileModel,
+    ImagePipelineStageResultModel,
+    JobModel,
+    SourceImageModel,
+)
+from sqlalchemy.orm import Session
 
 
 class MemoryManifestStore(BoardCellProcessingManifestStore):
@@ -920,6 +933,105 @@ def test_missing_final_quad_recovers_only_matching_manual_draft() -> None:
                 position_index=1,
                 sequence_number=149636,
             )
+
+
+@pytest.mark.parametrize("matching_source", [True, False])
+def test_existing_v3_missing_slot_can_open_manual_correction(
+    tmp_path: Path, matching_source: bool
+) -> None:
+    memory = MemoryPendingRepository()
+    store = MemoryManifestStore()
+    pending, _ = BoardCellGeometryPendingService(memory, store).defer(
+        manifest=_manifest(position_index=4, sequence_number=68),
+        reason_code=BoardCellGeometryPendingReason.INCOMPLETE_LATTICE,
+    )
+    proposal_checksum = "e" * 64
+    geometry = {
+        "quad": None,
+        "latticeNodes": None,
+        "detectionId": None,
+        "structuredDisposition": "needs_manual_review",
+        "neuralProposalChecksumSha256": proposal_checksum,
+        "neuralProposalBinding": {
+            "contractVersion": "neural-source-binding-v1",
+            "gameId": str(pending.game_id),
+            "sourceChecksumSha256": pending.source_checksum_sha256 if matching_source else "f" * 64,
+            "sourceWidth": 601,
+            "sourceHeight": 421,
+            "proposalChecksumSha256": proposal_checksum,
+            "confirmedRange": {"sequenceRangeStart": 64, "sequenceRangeEnd": 72},
+            "missingPositionIndexes": [4],
+        },
+    }
+    board = {
+        "positionIndex": 4,
+        "sequenceNumber": 68,
+        "confidence": 0.0,
+        "geometry": geometry,
+        "reasonCodes": ["NEURAL_GRID_SLOT_DETECTION_MISSING"],
+    }
+    original_draft = {"positionIndex": 4, "sequenceNumber": 68, "initialQuad": None}
+    reads = {
+        ImageBoardGeometryPendingModel: pending,
+        SourceImageModel: SimpleNamespace(
+            id=pending.source_image_id,
+            import_job_id=pending.import_job_id,
+            file_execution_key="source",
+            width=601,
+            height=421,
+        ),
+        JobModel: SimpleNamespace(
+            input_payload={"symbol_model": bootstrap_symbol_model_snapshot().to_payload()}
+        ),
+        ImageImportJobFileModel: SimpleNamespace(order_index=0),
+        ImagePipelineStageResultModel: SimpleNamespace(result_payload={"boards": [board]}),
+    }
+    session = Mock(spec=Session)
+    session.get.side_effect = lambda model, _: reads[model]
+    session.scalar.return_value = SimpleNamespace(board_geometries=[original_draft])
+    service = BoardCellGeometryPendingService(
+        SqlAlchemyBoardCellGeometryPendingRepository(session), store
+    )
+    app = create_app(
+        ApiSettings.from_environment(
+            {
+                "GAME_PREDICTOR_DATABASE_URL": (
+                    "postgresql+psycopg://unused:unused@localhost:5432/unused"
+                ),
+                "GAME_PREDICTOR_ARTIFACT_ROOT": str(tmp_path),
+            }
+        ),
+        board_cell_geometry_pending_service_dependency=lambda: service,
+    )
+    with TestClient(app) as client:
+        response = client.get(
+            f"/api/v1/admin/games/{pending.game_id}/image-imports/{pending.import_job_id}/"
+            f"board-cell-geometry-pending/{pending.id}/correction-context"
+        )
+
+    body = response.json()
+    if matching_source:
+        assert response.status_code == 200, body
+        assert body["item"]["status"] == "pending"
+        assert body["item"]["sequenceNumber"] == 68
+        assert body["expectedProposalChecksumSha256"] == proposal_checksum
+        assert body["latticeNodes"] is None
+        assert (
+            body["boardQuad"]
+            == body["suggestedCorners"]
+            == [
+                {"x": 220, "y": 154},
+                {"x": 380, "y": 154},
+                {"x": 380, "y": 266},
+                {"x": 220, "y": 266},
+            ]
+        )
+    else:
+        assert response.status_code == 409, body
+        assert body["code"] == "IMAGE_BOARD_CELL_PENDING_DETECTION_INVALID"
+    assert original_draft["initialQuad"] is None
+    assert geometry["quad"] is None
+    assert not session.add.called and not session.commit.called
 
 
 def test_detected_quad_past_the_image_edge_seeds_manual_correction() -> None:

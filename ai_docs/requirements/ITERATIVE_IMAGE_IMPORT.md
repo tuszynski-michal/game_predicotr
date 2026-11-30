@@ -118,6 +118,9 @@ do granicy `waiting_for_review` i może zostać rozwiązany na końcu w Reviewer
 przez korektę czterech narożników siatki symboli. Dopiero poprawny preview 15
 cropów pozwala atomowo utworzyć zwykły element istniejącej kolejki plansz.
 Decyzja człowieka albo istniejąca plansza zawsze wygrywa.
+Pozycję V3 z potwierdzonym numerem i bez wykrytej ramki można otworzyć także
+w już wykonanym imporcie. Edytor pokazuje ramkę startową w odpowiednim
+miejscu układu 3 × 3. Operator ustawia narożniki na zdjęciu i zatwierdza korektę.
 
 Cross-staging benchmark 300 stron osiągnął `93,78%` automatycznego pokrycia
 przy wymaganym minimum `98%`. Dlatego v20 nie jest trybem domyślnym i nie wolno

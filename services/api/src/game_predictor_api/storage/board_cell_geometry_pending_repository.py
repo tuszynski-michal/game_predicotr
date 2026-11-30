@@ -32,6 +32,7 @@ from game_predictor_api.domain.board_cell_geometry_pending import (
     ImageBoardGeometryPending,
     rejection_command_sha256,
 )
+from game_predictor_api.domain.image_geometry_v2 import MAX_PAGE_BOARD_SLOTS, PAGE_BOARD_COLUMNS
 from game_predictor_api.domain.jobs import JobConflictError, JobNotFoundError
 from game_predictor_api.domain.symbol_model_snapshots import SymbolModelJobSnapshot
 from game_predictor_api.storage.game_storage_routing import GameStorageIntent, GameStorageRouter
@@ -614,6 +615,7 @@ class SqlAlchemyBoardCellGeometryPendingRepository:
             and raw_geometry.get("pageBoardQuad") is None
             and raw_geometry.get("structuredDisposition") == "needs_manual_review"
         ):
+            pinned_geometry = raw_geometry
             revision = self._session.scalar(
                 select(ImageSourceGeometryRevisionModel).where(
                     ImageSourceGeometryRevisionModel.game_id == game_id,
@@ -628,6 +630,17 @@ class SqlAlchemyBoardCellGeometryPendingRepository:
                     revision.board_geometries,
                     position_index=row.position_index,
                     sequence_number=row.sequence_number,
+                )
+            if raw_geometry.get("quad") is None:
+                raw_geometry = (
+                    _missing_neural_slot_draft(
+                        board,
+                        pinned_geometry,
+                        pending=_to_domain(row),
+                        source_width=source.width,
+                        source_height=source.height,
+                    )
+                    or raw_geometry
                 )
         geometry = _validated_detected_board_geometry(
             raw_geometry,
@@ -740,6 +753,73 @@ def _manual_draft_from_source_revision(
             "The pinned source revision has no unique draft for this board.",
         )
     return {"quad": matches[0].get("initialQuad"), "source": "manual_review_draft"}
+
+
+def _missing_neural_slot_draft(
+    board: Mapping[str, object],
+    geometry: Mapping[str, object],
+    *,
+    pending: ImageBoardGeometryPending,
+    source_width: int,
+    source_height: int,
+) -> dict[str, object] | None:
+    """Give a confirmed V3 slot a draggable frame without inventing a detection."""
+    reasons = board.get("reasonCodes")
+    binding = geometry.get("neuralProposalBinding")
+    if (
+        not isinstance(reasons, list)
+        or "NEURAL_GRID_SLOT_DETECTION_MISSING" not in reasons
+        or board.get("sequenceNumber") != pending.sequence_number
+        or geometry.get("detectionId") is not None
+        or geometry.get("latticeNodes") is not None
+        or not isinstance(binding, Mapping)
+        or binding.get("contractVersion") != "neural-source-binding-v1"
+        or binding.get("gameId") != str(pending.game_id)
+        or binding.get("sourceChecksumSha256") != pending.source_checksum_sha256
+        or binding.get("sourceWidth") != source_width
+        or binding.get("sourceHeight") != source_height
+        or binding.get("proposalChecksumSha256") != geometry.get("neuralProposalChecksumSha256")
+        or not isinstance(geometry.get("neuralProposalChecksumSha256"), str)
+    ):
+        return None
+    missing = binding.get("missingPositionIndexes")
+    confirmed_range = binding.get("confirmedRange")
+    position = pending.position_index
+    if (
+        not isinstance(missing, list)
+        or position not in missing
+        or not 0 <= position < MAX_PAGE_BOARD_SLOTS
+        or not isinstance(confirmed_range, Mapping)
+    ):
+        return None
+    start, end = confirmed_range.get("sequenceRangeStart"), confirmed_range.get("sequenceRangeEnd")
+    if (
+        type(start) is not int
+        or type(end) is not int
+        or start + position != pending.sequence_number
+        or not pending.sequence_number <= end < start + MAX_PAGE_BOARD_SLOTS
+    ):
+        return None
+
+    page_rows = MAX_PAGE_BOARD_SLOTS // PAGE_BOARD_COLUMNS
+    row, column = divmod(position, PAGE_BOARD_COLUMNS)
+    # Inset the frame in its nominal page slot so adjacent starter frames stay apart.
+    left = round((column + 0.1) * (source_width - 1) / PAGE_BOARD_COLUMNS)
+    right = round((column + 0.9) * (source_width - 1) / PAGE_BOARD_COLUMNS)
+    top = round((row + 0.1) * (source_height - 1) / page_rows)
+    bottom = round((row + 0.9) * (source_height - 1) / page_rows)
+    if left >= right or top >= bottom:
+        return None
+    return {
+        **geometry,
+        "source": "manual_review_template",
+        "quad": [
+            {"x": left, "y": top},
+            {"x": right, "y": top},
+            {"x": right, "y": bottom},
+            {"x": left, "y": bottom},
+        ],
+    }
 
 
 def _validated_detected_board_geometry(

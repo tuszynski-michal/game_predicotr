@@ -150,7 +150,8 @@ przełączony w locie między v18 i v20.
 
 - Lokalna seria zdjęć w trybie przygotowania treningu pomija już zatwierdzone,
   pełne siatki również po ponownym otwarciu linku. Istniejące cztery rogi
-  wyznaczają propozycję 24 punktów, którą operator sprawdza przed zapisem.
+  wyznaczają propozycję 24 punktów do zapisu. Operator domyślnie ustawia
+  cztery rogi, a uchwyty wszystkich punktów włącza przez „Dokładna korekta”.
   Po pełnym zatwierdzeniu zdjęcia Reviewer otwiera następne zdjęcie serii.
 
 - W kolejce niepełnych siatek pojedynczej planszy kadr pozostaje nieruchomy

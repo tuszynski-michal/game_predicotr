@@ -333,7 +333,7 @@ async function loadImageAndPreview() {
   await settle();
 }
 
-test('the training series preserves saved corners, sends 24 points and resumes without repeats', async () => {
+test('the training series starts with four handles, saves 24 points and resumes without repeats', async () => {
   const nodes = Array.from({ length: 24 }, (_, index) => ({
     x: 300 + (index % 6) * 80,
     y: 250 + Math.floor(index / 6) * (250 / 3),
@@ -390,6 +390,20 @@ test('the training series preserves saved corners, sends 24 points and resumes w
   assert.equal(images.at(-1).url, 'http://localhost/source/r1');
   assert.equal(calls.preview.at(-1).command.latticeNodes.length, 24);
   assert.deepEqual(calls.preview.at(-1).command.corners, QUAD);
+  assert.equal(
+    button('Dokładna korekta').getAttribute('aria-pressed'),
+    'false',
+  );
+  await act(async () => button('Dokładna korekta').click());
+  assert.equal(button('Cztery rogi').getAttribute('aria-pressed'), 'true');
+  await act(async () => button('Cztery rogi').click());
+  await act(async () => button('Przywróć sugestię').click());
+  await settle();
+  assert.equal(
+    button('Dokładna korekta').getAttribute('aria-pressed'),
+    'false',
+  );
+  assert.equal(calls.preview.at(-1).command.latticeNodes.length, 24);
   await act(async () => button('Zapisz geometrię i dalej (Enter)').click());
   assert.equal(calls.save[0].id, 'r1');
   assert.equal(calls.save[0].command.latticeNodes.length, 24);
@@ -398,6 +412,10 @@ test('the training series preserves saved corners, sends 24 points and resumes w
   root = await render(api, props);
   assert.match(document.body.textContent, /8 z 9 siatek/);
   assert.equal(images.at(-1).url, 'http://localhost/source/r2');
+  assert.equal(
+    button('Dokładna korekta').getAttribute('aria-pressed'),
+    'false',
+  );
   await act(async () => button('Zapisz geometrię i dalej (Enter)').click());
   assert.match(document.body.textContent, /Koniec serii/);
   await act(async () => root.unmount());

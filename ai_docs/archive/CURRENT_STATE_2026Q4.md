@@ -6,6 +6,12 @@ last_updated: 2026-10-16
 
 # Current State — archiwum 2026Q4
 
+### TASK-1282 — Cztery rogi w serii treningowej (done)
+
+- Plik: `tasks/completed/1282-reviewer-training-four-corners.md`.
+- Commit: **v1.7.702**.
+- Domyślne cztery uchwyty, 24 punkty po wybraniu dokładnej korekty i pełny zapis do treningu także po resecie sugestii.
+
 ### TASK-1281 — Jedna seria geometrii Gang A1 (done)
 
 - Plik: `tasks/completed/1281-gang-training-review-series.md`.

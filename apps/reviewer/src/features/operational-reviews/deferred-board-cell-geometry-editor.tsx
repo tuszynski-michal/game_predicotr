@@ -121,6 +121,20 @@ export function DeferredBoardCellGeometryEditor({
   );
 }
 
+function latticeForEditor(
+  nodes: BoardLatticeNodes | null,
+  corners: OperationalReviewGeometryCorners,
+  requireLattice: boolean,
+): BoardLatticeNodes | null {
+  if (nodes !== null || !requireLattice) return nodes;
+  try {
+    return regularBoardLattice(corners);
+  } catch {
+    // The operator can correct an invalid outline before generating nodes.
+    return null;
+  }
+}
+
 /**
  * Corrects the grid of exactly one board (D-462): a deferred slot or a
  * current board with `Zła siatka` reports. Saving the geometry finishes the
@@ -489,16 +503,11 @@ export function BoardGeometryCorrectionEditor({
           );
         }
       }
-      if (requireLattice && initialLattice === null) {
-        try {
-          initialLattice = regularBoardLattice(initialBounds);
-        } catch {
-          // The operator can correct an invalid outline before generating nodes.
-        }
-      }
-      if (requireLattice && initialLattice !== null) {
-        setDetailedCorrection(true);
-      }
+      initialLattice = latticeForEditor(
+        initialLattice,
+        initialBounds,
+        requireLattice,
+      );
       setFlags(initialFlags);
       setLatticeNodes(initialLattice);
       latestLatticeRef.current = initialLattice;
@@ -1377,8 +1386,10 @@ export function BoardGeometryCorrectionEditor({
               className="textButton"
               disabled={saving || dragging}
               onClick={() => {
-                const original = parseBoardLattice(
-                  context.suggestedLatticeNodes,
+                const original = latticeForEditor(
+                  parseBoardLattice(context.suggestedLatticeNodes),
+                  context.suggestedCorners,
+                  requireLattice,
                 );
                 if (latticeDraftScope !== null) {
                   try {

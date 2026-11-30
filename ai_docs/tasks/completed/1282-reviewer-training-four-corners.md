@@ -29,7 +29,7 @@ Domyślna obsługa przez cztery rogi. Wewnętrzne punkty są dostępne przez
 
 ## Outcome
 
-Commit: v1.7.702 (hash dopisuje kolejny commit).
+Commit: v1.7.702 / `fdc382e9189302c67f2af940d9df1af6bb1b4365`.
 
 Seria treningowa otwiera każdą planszę z czterema uchwytami. Pełny zestaw
 punktów trafia do podglądu i zapisu. Reset sugestii również odtwarza siatkę

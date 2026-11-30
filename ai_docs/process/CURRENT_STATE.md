@@ -115,7 +115,7 @@ Pozostałe plany z aktywnymi taskami zamknięto 2026-10-16 (TASK-1024): ich task
 
 ## Ostatnie 10 ukończonych tasków
 
-- **TASK-1282** — Cztery rogi w serii treningowej — v1.7.702 — tasks/completed/1282-reviewer-training-four-corners.md
+- **TASK-1282** — Cztery rogi w serii treningowej — v1.7.702 / `fdc382e9` — tasks/completed/1282-reviewer-training-four-corners.md
 - **TASK-1281** — Jedna seria geometrii Gang A1 — v1.7.700 / `288b0b45` — tasks/completed/1281-gang-training-review-series.md
 - **TASK-1280** — Korekta planszy V3 bez wykrytej ramki — v1.7.698 / `4ddd5d80` — tasks/completed/1280-v3-missing-slot-review.md
 - **TASK-1265** — Partie podejrzanych siatek Mumii A2 — v1.7.697 / `315d0e97` — tasks/completed/1265-mumie-suspicious-batches.md

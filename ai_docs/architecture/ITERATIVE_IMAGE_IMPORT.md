@@ -817,6 +817,19 @@ fingerprintu.
 Opt-in physical purge zapisuje compact plan przed usunięciem starego zdjęcia. Nie wymaga ukończenia przyszłego zamiennika; wymaga zakończonego starego importu, aby nie zniszczyć wejścia jego wznawiania. Rezerwacje dotyczą exact actual sequence range; pozostają po usunięciu operacyjnych boards/reviews. Dotychczasowy staged request/job/discovery admission rozpoznaje niezmienny compact scopeDigest i tworzy nowe source/reviews bez przenoszenia ocen. Powody ponownej oceny czytelności używają sequence_number/cell_index, więc nie potrzebują usuniętych cell IDs. Stare SHA pozostaje wycofane także po restored.
 
 
+## Propozycje modelu w lokalnej serii Reviewera
+
+W serii `training-geometry` wpis zdjęcia może zawierać `modelProposals`,
+po jednej propozycji na slot. Każda zawiera `slotId`, bieżące
+`geometryRevision` i `resolutionRevision` oraz 24 węzły w pikselach
+źródła. Dane są odczytywane po stronie serwera z
+`artifacts/reviewer-photo-series` i sprawdzane przy każdym pobraniu kolejki
+wobec bieżących plansz. Niezatwierdzona plansza bez aktualnej propozycji
+powoduje błąd ładowania zdjęcia. Aktualnie zatwierdzone plansze są
+pomijane. Propozycje używają istniejących podglądów i zapisu ręcznej
+korekty. Szkic przeglądarkowy wiąże się z treścią propozycji i ma osobny
+klucz, dzięki czemu wcześniejsze szkice innych trybów są zachowane.
+
 ## Propozycje do weryfikacji symboli — D-599
 
 Jawny v3-symbol-review-v1 udostępnia pełne renderowalne propozycje jako

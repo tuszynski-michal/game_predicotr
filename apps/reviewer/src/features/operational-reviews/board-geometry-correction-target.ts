@@ -356,12 +356,16 @@ export type ReportedBoardGeometryClient = Pick<
 export function reportedBoardGeometryTarget(input: {
   readonly api: ReportedBoardGeometryClient;
   readonly item: ImageGridReviewItemResponse;
+  readonly modelProposal?: {
+    readonly latticeNodes: BoardLatticeNodes;
+    readonly key: string;
+  };
   readonly symbolsApi?: Pick<
     AdminApiClient,
     'getImageGridReviewCorrectionSymbols'
   >;
 }): BoardGeometryCorrectionTarget {
-  const { api, item, symbolsApi } = input;
+  const { api, item, symbolsApi, modelProposal } = input;
   const reviewItemId = item.reviewItemId;
   const scope = { gameId: item.gameId, importJobId: item.importJobId };
   // D-467 S6: every board is `virtual_source`, so every board accepts a
@@ -383,8 +387,10 @@ export function reportedBoardGeometryTarget(input: {
     ),
   });
   const reported = [...(item.reportedCellIndices ?? [])].sort((a, b) => a - b);
+  const proposalScope = modelProposal === undefined ? '' : ':model-series';
+  const suggestedNodes = modelProposal?.latticeNodes ?? item.latticeNodes;
   return {
-    draftKey: `review:${item.slotId}${item.manualCropPolicyVersion == null ? '' : `:${item.manualCropPolicyVersion}`}`,
+    draftKey: `review:${item.slotId}${item.manualCropPolicyVersion == null ? '' : `:${item.manualCropPolicyVersion}`}${proposalScope}`,
     key: `review:${item.slotId}:${item.geometryRevision}:${item.resolutionRevision}${item.manualCropPolicyVersion == null ? '' : `:${item.manualCropPolicyVersion}`}`,
     async load() {
       if (reviewItemId === null) {
@@ -434,14 +440,17 @@ export function reportedBoardGeometryTarget(input: {
           sourceWidth: item.sourceWidth,
           suggestedCorners: copyCorners(gridReviewCorners(item)),
           supportsLatticeEditing:
-            item.latticeNodes != null ||
+            suggestedNodes != null ||
             item.expectedProposalChecksumSha256 != null,
-          ...(item.latticeNodes == null &&
+          ...(suggestedNodes == null &&
           item.expectedProposalChecksumSha256 == null
             ? {}
             : {
-                suggestedLatticeNodes: item.latticeNodes ?? undefined,
-                draftBindingKey: item.expectedProposalChecksumSha256 ?? '',
+                suggestedLatticeNodes: suggestedNodes ?? undefined,
+                draftBindingKey:
+                  modelProposal?.key ??
+                  item.expectedProposalChecksumSha256 ??
+                  '',
               }),
           supportsPartial: true,
         },

@@ -82,6 +82,70 @@ export function trainingPhotoReview(
   return { remaining, approved: items.length - remaining.length };
 }
 
+export type PhotoSeriesModelProposal = {
+  readonly slotId: string;
+  readonly geometryRevision: number;
+  readonly resolutionRevision: number;
+  readonly latticeNodes: BoardLatticeNodes;
+};
+
+export function parsePhotoSeriesModelProposals(
+  value: unknown,
+): readonly PhotoSeriesModelProposal[] | null {
+  if (!Array.isArray(value) || value.length > 9) return null;
+  const proposals: PhotoSeriesModelProposal[] = [];
+  const slotIds = new Set<string>();
+  for (const entry of value) {
+    if (entry === null || typeof entry !== 'object') return null;
+    const { slotId, geometryRevision, resolutionRevision, latticeNodes } =
+      entry;
+    const nodes = parseBoardLattice(latticeNodes);
+    if (
+      typeof slotId !== 'string' ||
+      !slotId ||
+      slotIds.has(slotId) ||
+      !Number.isSafeInteger(geometryRevision) ||
+      geometryRevision < 0 ||
+      !Number.isSafeInteger(resolutionRevision) ||
+      resolutionRevision < 0 ||
+      nodes === null
+    ) {
+      return null;
+    }
+    proposals.push({
+      slotId,
+      geometryRevision,
+      resolutionRevision,
+      latticeNodes: nodes,
+    });
+    slotIds.add(slotId);
+  }
+  return proposals;
+}
+
+export function modelProposalPhotoReview(
+  items: readonly ImageGridReviewItemResponse[],
+  proposals: readonly PhotoSeriesModelProposal[],
+) {
+  const remaining = items
+    .filter(
+      (item) =>
+        item.state !== 'approved' ||
+        item.approvedGeometryRevision !== item.geometryRevision,
+    )
+    .sort((left, right) => left.positionIndex - right.positionIndex);
+  const stale = remaining.some(
+    (item) =>
+      !proposals.some(
+        (proposal) =>
+          proposal.slotId === item.slotId &&
+          proposal.geometryRevision === item.geometryRevision &&
+          proposal.resolutionRevision === item.resolutionRevision,
+      ),
+  );
+  return { remaining, approved: items.length - remaining.length, stale };
+}
+
 /** Binds a preview or save to the exact board, source and topology read. */
 export function gridReviewGeometryPreviewCommand(
   item: ImageGridReviewItemResponse,

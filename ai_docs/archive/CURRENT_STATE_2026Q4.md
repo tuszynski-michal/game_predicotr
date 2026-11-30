@@ -6,6 +6,12 @@ last_updated: 2026-10-16
 
 # Current State — archiwum 2026Q4
 
+### TASK-1284 — Propozycje modelu w serii zdjęć (done)
+
+- Plik: `tasks/completed/1284-model-grid-review-series.md`.
+- Commit: **v1.7.706**.
+- Pełne propozycje modelu w istniejącej kolejce, z czterema uchwytami i pomijaniem bieżących zatwierdzeń.
+
 ### TASK-1283 — Podział pierwszego treningu Gang A1 (done)
 
 - Plik: `tasks/completed/1283-gang-first-training-photo-split.md`.

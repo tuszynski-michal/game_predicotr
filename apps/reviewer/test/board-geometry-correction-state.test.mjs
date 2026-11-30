@@ -6,6 +6,8 @@ import {
   gridReviewCorners,
   gridReviewGeometryPreviewCommand,
   gridReviewQualification,
+  modelProposalPhotoReview,
+  parsePhotoSeriesModelProposals,
   trainingPhotoReview,
 } from '../src/features/operational-reviews/board-geometry-correction-state.ts';
 
@@ -67,6 +69,50 @@ test('training photo reload only returns positions still requiring a complete ap
       approved: 2,
       remaining: [],
     },
+  );
+});
+
+test('model series requires a current proposal for each unapproved slot', () => {
+  const nodes = Array.from({ length: 24 }, (_, i) => ({
+    x: 20 + (i % 6) * 10,
+    y: 30 + Math.floor(i / 6) * 10,
+  }));
+  const proposal = {
+    slotId: item.slotId,
+    geometryRevision: item.geometryRevision,
+    resolutionRevision: item.resolutionRevision,
+    latticeNodes: nodes,
+  };
+  assert.deepEqual(parsePhotoSeriesModelProposals([proposal]), [proposal]);
+  assert.equal(parsePhotoSeriesModelProposals([proposal, proposal]), null);
+  assert.equal(
+    parsePhotoSeriesModelProposals([{ ...proposal, latticeNodes: [] }]),
+    null,
+  );
+  assert.deepEqual(modelProposalPhotoReview([item], [proposal]), {
+    approved: 0,
+    remaining: [item],
+    stale: false,
+  });
+  assert.equal(
+    modelProposalPhotoReview(
+      [{ ...item, resolutionRevision: item.resolutionRevision + 1 }],
+      [proposal],
+    ).stale,
+    true,
+  );
+  assert.deepEqual(
+    modelProposalPhotoReview(
+      [
+        {
+          ...item,
+          state: 'approved',
+          approvedGeometryRevision: item.geometryRevision,
+        },
+      ],
+      [],
+    ),
+    { approved: 1, remaining: [], stale: false },
   );
 });
 

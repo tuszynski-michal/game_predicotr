@@ -1277,6 +1277,13 @@ Kliknięcie zapisu albo Enter potwierdza jedną planszę. Po dziewięciu różny
 potwierdzonych zapisach zdjęcia Reviewer przechodzi do następnego lub kończy
 serię. Pominięcie planszy ani błąd zapisu nie zaliczają pozycji.
 
+Seria treningowa może otwierać pełne propozycje nowego modelu. Odczytuje
+bieżące zatwierdzenia po każdym zapisie lub ponownym wejściu i pomija
+plansze z zatwierdzoną aktualną rewizją, także zapisane tylko z narożnikami.
+Podgląd używa wszystkich linii modelu. Edytor pokazuje cztery uchwyty,
+a wszystkie 24 udostępnia po kliknięciu „Dokładna korekta”. Otwarcie
+propozycji nie zapisuje geometrii.
+
 **TASK-0840 (Poprawki z audytu siatek):** osobna kolejka lokalnego Reviewera
 pod `http://127.0.0.1:3001/?mode=local&gameId=<gameId>&queue=grid-audit`
 (tylko host pętli zwrotnej na porcie 3001, bez kodu i bez tunelu, zakres:

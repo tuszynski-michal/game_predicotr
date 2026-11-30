@@ -25,7 +25,11 @@ import {
 
 import { apiErrorMessage } from '../catalog/catalog-api-error';
 
-import { trainingPhotoReview } from './board-geometry-correction-state';
+import {
+  modelProposalPhotoReview,
+  trainingPhotoReview,
+  type PhotoSeriesModelProposal,
+} from './board-geometry-correction-state';
 import {
   type BoardGeometryCorrectionTarget,
   deferredBoardGeometryTarget,
@@ -90,6 +94,8 @@ export type PhotoSeriesNavigation = {
   total: number;
   nextHref: string | null;
   reviewForTraining?: boolean;
+  modelProposals?: readonly PhotoSeriesModelProposal[];
+  proposalKey?: string;
 };
 
 export function BoardGeometryCorrectionWorkspace({
@@ -119,6 +125,7 @@ export function BoardGeometryCorrectionWorkspace({
 }) {
   const reviewForTraining = photoSeries?.reviewForTraining === true;
   const nextPhotoHref = photoSeries?.nextHref;
+  const modelProposals = photoSeries?.modelProposals;
   const [proposalEditing, setProposalEditing] = useState(false);
   const acceptedPositions = useRef(new Set<number>());
   const [acceptedCount, setAcceptedCount] = useState(0);
@@ -306,7 +313,17 @@ export function BoardGeometryCorrectionWorkspace({
           );
           return false;
         }
-        const review = trainingPhotoReview(rows);
+        const review =
+          modelProposals === undefined
+            ? trainingPhotoReview(rows)
+            : modelProposalPhotoReview(rows, modelProposals);
+        if ('stale' in review && review.stale) {
+          setPageState('error');
+          setPageError(
+            'Stan planszy zmienił się od przygotowania propozycji tego modelu.',
+          );
+          return false;
+        }
         const minimum = Number(cursor ?? 0);
         const [current, next] = review.remaining.filter(
           (row) => row.positionIndex >= minimum,
@@ -342,6 +359,7 @@ export function BoardGeometryCorrectionWorkspace({
       fixedSourceImageId,
       reviewForTraining,
       nextPhotoHref,
+      modelProposals,
     ],
   );
 
@@ -367,7 +385,13 @@ export function BoardGeometryCorrectionWorkspace({
   }
   const historyImportJobId = importJobId ?? lastItemImportJobId;
   const remaining = page?.counts.correction ?? 0;
-  const target = useBoardCorrectionTarget(api, apiBaseUrl, item);
+  const target = useBoardCorrectionTarget(
+    api,
+    apiBaseUrl,
+    item,
+    modelProposals?.find((proposal) => proposal.slotId === item?.slotId),
+    photoSeries?.proposalKey,
+  );
   const targetKeyRef = useRef<string | null>(null);
   const hasNextRef = useRef(false);
   const reloadedForConflictRef = useRef<string | null>(null);
@@ -613,7 +637,9 @@ export function BoardGeometryCorrectionWorkspace({
                 : 'Korekta cięcia siatki'}
           </h2>
           <p>
-            {reviewForTraining ? (
+            {modelProposals !== undefined ? (
+              'Sprawdź siatki nowego modelu i zapisz korekty. Zatwierdzone plansze są pomijane.'
+            ) : reviewForTraining ? (
               'Sprawdź linie między symbolami i zapisz. Zatwierdzone pełne siatki są pomijane.'
             ) : reviewAll ? (
               'Sprawdź geometrię wszystkich plansz wybranych pełnych zdjęć, także dobrych propozycji. Zapisz sprawdzoną siatkę, nawet bez zmiany punktów. To ludzka weryfikacja geometrii; symbole zatwierdza się osobno.'
@@ -874,6 +900,8 @@ function useBoardCorrectionTarget(
   api: BoardGeometryCorrectionClient,
   apiBaseUrl: string,
   item: ImageGridReviewItemResponse | null,
+  proposal?: PhotoSeriesModelProposal,
+  proposalKey?: string,
 ): BoardGeometryCorrectionTarget | null {
   return useMemo(() => {
     if (item === null) return null;
@@ -886,8 +914,20 @@ function useBoardCorrectionTarget(
         symbolsApi: api,
       });
     }
-    return reportedBoardGeometryTarget({ api, item, symbolsApi: api });
-  }, [api, apiBaseUrl, item]);
+    return reportedBoardGeometryTarget({
+      api,
+      item,
+      symbolsApi: api,
+      ...(proposal === undefined || proposalKey === undefined
+        ? {}
+        : {
+            modelProposal: {
+              latticeNodes: proposal.latticeNodes,
+              key: proposalKey,
+            },
+          }),
+    });
+  }, [api, apiBaseUrl, item, proposal, proposalKey]);
 }
 
 function CorrectionState({

@@ -34,7 +34,7 @@ Zapis nadal wymaga sprawdzenia podglądu i jawnego potwierdzenia operatora.
 
 ## Outcome
 
-Commit: v1.7.700 (hash dopisuje kolejny commit).
+Commit: v1.7.700 / `288b0b45f8662ff78a098e1f921ad23915e2488f`.
 
 Tryb `training-geometry` używa aktualnych zapisów serwera i przechodzi
 automatycznie do kolejnego zdjęcia. W istniejących korektach cztery rogi

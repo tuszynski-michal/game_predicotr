@@ -23,7 +23,7 @@ Otworzyć edytor ręcznej geometrii dla brakującej pozycji o potwierdzonym nume
 
 ## Outcome
 
-Commit: v1.7.698 (hash dopisuje kolejny commit).
+Commit: v1.7.698 / `4ddd5d80eabdd250a0af4816c78cf36ae2edcb8b`.
 
 Próba Gang A1 obejmowała 270 pozycji. 31 odroczonych odczytów zwracało błąd braku ramki. Ramka startowa jest obliczana przy odczycie wyłącznie dla potwierdzonej brakującej pozycji V3 z tego źródła. Zachowana suma propozycji wymusza sprawdzenie wersji przed ręcznym zapisem.
 

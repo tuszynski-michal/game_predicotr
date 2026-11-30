@@ -9,7 +9,7 @@ last_updated: 2026-10-16
 ### TASK-1280 — Korekta planszy V3 bez wykrytej ramki (done)
 
 - Plik: tasks/completed/1280-v3-missing-slot-review.md.
-- Commit: **v1.7.698**.
+- Commit: **v1.7.698 / `4ddd5d80eabdd250a0af4816c78cf36ae2edcb8b`**.
 - Potwierdzona brakująca pozycja V3 otwiera edytor z ramką startową. Weryfikacja odczytu i zachowania blokady obcego źródła: 24 testy PASS. Bez migracji i ponownego importu.
 
 ### TASK-1265 — Partie podejrzanych siatek Mumii A2 (done)

@@ -75,6 +75,7 @@ export default async function PhotoSeriesPage({
       photoSeries={{
         position,
         total: series.photos.length,
+        reviewForTraining: series.reviewMode === 'training-geometry',
         nextHref:
           position < series.photos.length
             ? `/geometria-zdjecia/seria/${name}/${position + 1}`

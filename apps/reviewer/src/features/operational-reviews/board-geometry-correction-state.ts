@@ -11,6 +11,7 @@ import type { OperationalReviewGeometryCorners } from './operational-review-stat
 import {
   boardLatticeTransportCorners,
   boardLatticePayload,
+  parseBoardLattice,
   type BoardLatticeNodes,
 } from './board-lattice-state.ts';
 
@@ -59,6 +60,26 @@ export function gridReviewQualification(
     item.automaticPartialProposal?.geometryQualification ??
     undefined
   );
+}
+
+/** Current confirmations are read from the server on every visit and save. */
+export function trainingPhotoReview(
+  items: readonly ImageGridReviewItemResponse[],
+) {
+  const remaining = items
+    .filter(
+      (item) =>
+        item.state !== 'approved' ||
+        item.approvedGeometryRevision !== item.geometryRevision ||
+        item.gridRows !== 3 ||
+        item.gridColumns !== 5 ||
+        (item.reportedCellIndices?.length ?? 0) > 0 ||
+        item.geometryQualification?.excludeFromGeometryTraining === true ||
+        item.geometryQualification?.completenessStatus === 'pending_partial' ||
+        parseBoardLattice(item.latticeNodes) === null,
+    )
+    .sort((left, right) => left.positionIndex - right.positionIndex);
+  return { remaining, approved: items.length - remaining.length };
 }
 
 /** Binds a preview or save to the exact board, source and topology read. */

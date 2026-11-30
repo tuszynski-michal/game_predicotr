@@ -333,6 +333,76 @@ async function loadImageAndPreview() {
   await settle();
 }
 
+test('the training series preserves saved corners, sends 24 points and resumes without repeats', async () => {
+  const nodes = Array.from({ length: 24 }, (_, index) => ({
+    x: 300 + (index % 6) * 80,
+    y: 250 + Math.floor(index / 6) * (250 / 3),
+  }));
+  const state = {
+    queue: Array.from({ length: 9 }, (_, positionIndex) =>
+      reportedBoard({
+        positionIndex,
+        slotId: `s${positionIndex}`,
+        reviewItemId: `r${positionIndex}`,
+        sequenceNumber: 1000 + positionIndex,
+        state: 'approved',
+        approvedGeometryRevision: 2,
+        reportedCellIndices: [],
+        latticeNodes: positionIndex === 1 || positionIndex === 2 ? null : nodes,
+      }),
+    ),
+  };
+  const { api, calls } = fakeApi(state);
+  api.listImageGridReviews = async (options) => {
+    assert.equal(options.limit, 9);
+    assert.equal(options.sourceImageId, 'src');
+    return {
+      data: {
+        counts: counts(0),
+        items: structuredClone(state.queue),
+        nextCursor: null,
+      },
+    };
+  };
+  api.createImageGridReviewGeometryRevision = async (id, scope, command) => {
+    calls.save.push({ command, id, scope });
+    state.queue = state.queue.map((row) =>
+      row.reviewItemId === id
+        ? { ...row, latticeNodes: command.latticeNodes }
+        : row,
+    );
+    return { data: { created: true } };
+  };
+  const props = {
+    importJobId: 'j',
+    fixedSourceImageId: 'src',
+    reviewAll: true,
+    photoSeries: {
+      position: 1,
+      total: 30,
+      nextHref: null,
+      reviewForTraining: true,
+    },
+  };
+
+  let root = await render(api, props);
+  assert.match(document.body.textContent, /7 z 9 siatek/);
+  assert.equal(images.at(-1).url, 'http://localhost/source/r1');
+  assert.equal(calls.preview.at(-1).command.latticeNodes.length, 24);
+  assert.deepEqual(calls.preview.at(-1).command.corners, QUAD);
+  await act(async () => button('Zapisz geometrię i dalej (Enter)').click());
+  assert.equal(calls.save[0].id, 'r1');
+  assert.equal(calls.save[0].command.latticeNodes.length, 24);
+  await act(async () => root.unmount());
+
+  root = await render(api, props);
+  assert.match(document.body.textContent, /8 z 9 siatek/);
+  assert.equal(images.at(-1).url, 'http://localhost/source/r2');
+  await act(async () => button('Zapisz geometrię i dalej (Enter)').click());
+  assert.match(document.body.textContent, /Koniec serii/);
+  await act(async () => root.unmount());
+});
+
 test('the 3001 screen corrects one reported board at a time and moves on after saving', async () => {
   const state = { queue: [reportedBoard()] };
   const { api, calls } = fakeApi(state);

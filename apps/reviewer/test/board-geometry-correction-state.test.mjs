@@ -6,6 +6,7 @@ import {
   gridReviewCorners,
   gridReviewGeometryPreviewCommand,
   gridReviewQualification,
+  trainingPhotoReview,
 } from '../src/features/operational-reviews/board-geometry-correction-state.ts';
 
 const item = {
@@ -35,6 +36,39 @@ const item = {
   sourceWidth: 1200,
   state: 'needs_correction',
 };
+
+test('training photo reload only returns positions still requiring a complete approval', () => {
+  const nodes = Array.from({ length: 24 }, (_, index) => ({
+    x: 20 + (index % 6) * 10,
+    y: 30 + Math.floor(index / 6) * 10,
+  }));
+  const current = {
+    ...item,
+    gridRows: 3,
+    gridColumns: 5,
+    state: 'approved',
+    approvedGeometryRevision: item.geometryRevision,
+    latticeNodes: nodes,
+  };
+  const cornersOnly = { ...current, positionIndex: 0, latticeNodes: null };
+  const accepted = { ...current, positionIndex: 1 };
+  const proposal = { ...current, positionIndex: 2, state: 'needs_validation' };
+  const issue = { ...current, positionIndex: 3, reportedCellIndices: [2] };
+  assert.deepEqual(
+    trainingPhotoReview([proposal, accepted, issue, cornersOnly]),
+    {
+      approved: 1,
+      remaining: [cornersOnly, proposal, issue],
+    },
+  );
+  assert.deepEqual(
+    trainingPhotoReview([accepted, { ...current, positionIndex: 0 }]),
+    {
+      approved: 2,
+      remaining: [],
+    },
+  );
+});
 
 test('a full-cell offer changes the command while old callers omit the policy', () => {
   const corners = [

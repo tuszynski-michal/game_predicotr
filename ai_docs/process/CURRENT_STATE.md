@@ -115,6 +115,7 @@ Pozostałe plany z aktywnymi taskami zamknięto 2026-10-16 (TASK-1024): ich task
 
 ## Ostatnie 10 ukończonych tasków
 
+- **TASK-1281** — Jedna seria geometrii Gang A1 — v1.7.700 — tasks/completed/1281-gang-training-review-series.md
 - **TASK-1280** — Korekta planszy V3 bez wykrytej ramki — v1.7.698 / `4ddd5d80` — tasks/completed/1280-v3-missing-slot-review.md
 - **TASK-1265** — Partie podejrzanych siatek Mumii A2 — v1.7.697 / `315d0e97` — tasks/completed/1265-mumie-suspicious-batches.md
 - **TASK-1264** — Stałe dane prywatnego treningu siatek — v1.7.696 / `c4b78912` — tasks/completed/1264-grid-training-metadata-reads.md
@@ -124,4 +125,3 @@ Pozostałe plany z aktywnymi taskami zamknięto 2026-10-16 (TASK-1024): ich task
 - **TASK-1259** — Seria zdjęć w Reviewerze — v1.7.691 / `644d2416` — tasks/completed/1259-reviewer-photo-series.md
 - **TASK-1258** — Korekta jednego zdjęcia — v1.7.690 / `a631dcea` — tasks/completed/1258-reviewer-single-photo.md
 - **TASK-1257** — Niezależny pierwszy trening geometrii gry — v1.7.686 / `7c71402d` — tasks/completed/1257-independent-game-grid-training.md
-- **TASK-1256** — Ślepy pilot cięcia siatek Mumii A2 — v1.7.684 / `fda9ecc0` — tasks/completed/1256-mumie-private-grid-pilot.md

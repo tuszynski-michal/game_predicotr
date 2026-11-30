@@ -6,6 +6,12 @@ last_updated: 2026-10-16
 
 # Current State — archiwum 2026Q4
 
+### TASK-1281 — Jedna seria geometrii Gang A1 (done)
+
+- Plik: `tasks/completed/1281-gang-training-review-series.md`.
+- Commit: **v1.7.700**.
+- Jeden link dla 30 zdjęć, wznowienie z serwera i pomijanie pełnych zaakceptowanych siatek. Narożniki wcześniejszej korekty pozostają punktem startowym.
+
 ### TASK-1280 — Korekta planszy V3 bez wykrytej ramki (done)
 
 - Plik: tasks/completed/1280-v3-missing-slot-review.md.

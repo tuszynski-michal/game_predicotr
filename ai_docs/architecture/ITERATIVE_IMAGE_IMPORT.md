@@ -735,6 +735,12 @@ nieobliczonych liczników; ten widok ich nie prezentuje. Domyślne `all`
 i `correction` pozostają zgodne. Jawne predykaty partycji gry ograniczają
 złączenia źródeł, plansz i rewizji bez osłabiania filtrów widoczności.
 
+Opcjonalny tryb `training-geometry` lokalnej serii pobiera stan dziewięciu
+pozycji zdjęcia przez istniejącą listę po wejściu i po zapisie. Nawigacja
+pomija pełne, bieżące zatwierdzenia i wznawia pracę z bazy po odświeżeniu.
+Edytor używa istniejącej interpolacji narożników do szkicu i standardowego
+zapisu z pełnymi węzłami. Podgląd i jawne potwierdzenie nadal są wymagane.
+
 Dla kompletnego `virtual_source` klient inicjalizuje source-wide szkic z
 bieżących quadów wszystkich aktywnych slotów. Hit-test siatki jednocześnie
 wybiera slot i otwiera edycję; kolejne przełączenia modyfikują tę samą lokalną

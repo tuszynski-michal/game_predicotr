@@ -25,6 +25,7 @@ import {
 
 import { apiErrorMessage } from '../catalog/catalog-api-error';
 
+import { trainingPhotoReview } from './board-geometry-correction-state';
 import {
   type BoardGeometryCorrectionTarget,
   deferredBoardGeometryTarget,
@@ -88,6 +89,7 @@ export type PhotoSeriesNavigation = {
   position: number;
   total: number;
   nextHref: string | null;
+  reviewForTraining?: boolean;
 };
 
 export function BoardGeometryCorrectionWorkspace({
@@ -115,6 +117,8 @@ export function BoardGeometryCorrectionWorkspace({
   /** Local owner only; omitted by existing consumers and remote sessions. */
   readonly symbolReinferenceApi?: CorrectedGridSymbolReinferenceClient;
 }) {
+  const reviewForTraining = photoSeries?.reviewForTraining === true;
+  const nextPhotoHref = photoSeries?.nextHref;
   const [proposalEditing, setProposalEditing] = useState(false);
   const acceptedPositions = useRef(new Set<number>());
   const [acceptedCount, setAcceptedCount] = useState(0);
@@ -199,9 +203,11 @@ export function BoardGeometryCorrectionWorkspace({
               : {}),
             ...(importJobId === undefined ? {} : { importJobId }),
             counts: reviewAll ? 'none' : 'correction',
-            limit: 1,
+            limit: reviewForTraining ? 9 : 1,
             view: reviewAll ? 'all' : 'correction',
-            ...(cursor === undefined ? {} : { afterCursor: cursor }),
+            ...(cursor === undefined || reviewForTraining
+              ? {}
+              : { afterCursor: cursor }),
           });
         } catch {
           result = null;
@@ -286,6 +292,39 @@ export function BoardGeometryCorrectionWorkspace({
       if (options.history !== undefined) setHistory(options.history);
       else if (options.resetHistory) setHistory([]);
       setCurrentPageCursor(cursor);
+      if (reviewForTraining) {
+        const rows = result.data.items;
+        const positions = new Set(rows.map((row) => row.positionIndex));
+        if (
+          rows.length !== 9 ||
+          positions.size !== 9 ||
+          result.data.nextCursor !== null
+        ) {
+          setPageState('error');
+          setPageError(
+            'W tym zdjęciu brakuje pozycji lub ich przypisanie nie jest jednoznaczne.',
+          );
+          return false;
+        }
+        const review = trainingPhotoReview(rows);
+        const minimum = Number(cursor ?? 0);
+        const [current, next] = review.remaining.filter(
+          (row) => row.positionIndex >= minimum,
+        );
+        setAcceptedCount(review.approved);
+        setPage({
+          ...result.data,
+          items: current === undefined ? [] : [current],
+          nextCursor: next === undefined ? null : String(next.positionIndex),
+          previousCursor: null,
+        });
+        setReachedReviewEnd(current === undefined);
+        setPageState('ready');
+        if (review.approved === 9 && nextPhotoHref) {
+          window.location.replace(nextPhotoHref);
+        }
+        return true;
+      }
       setPage(result.data);
       setReachedReviewEnd(
         options.skipSavedSlot !== undefined && result.data.items.length === 0,
@@ -301,6 +340,8 @@ export function BoardGeometryCorrectionWorkspace({
       sourceFilter,
       scopeKey,
       fixedSourceImageId,
+      reviewForTraining,
+      nextPhotoHref,
     ],
   );
 
@@ -377,7 +418,9 @@ export function BoardGeometryCorrectionWorkspace({
               : 'Siatka zapisana. Pola ze zmienionym wycinkiem wróciły do Weryfikacji symboli.'),
       );
       setHistoryRefresh((value) => value + 1);
-      if (reviewAll && page !== null) {
+      if (reviewForTraining) {
+        await loadPage(undefined, { preserveNotice: true, resetHistory: true });
+      } else if (reviewAll && page !== null) {
         const saved = page.items[0];
         if (
           photoSeries &&
@@ -451,6 +494,7 @@ export function BoardGeometryCorrectionWorkspace({
       loadPage,
       page,
       reviewAll,
+      reviewForTraining,
       photoSeries,
       gameId,
       importJobId,
@@ -569,7 +613,9 @@ export function BoardGeometryCorrectionWorkspace({
                 : 'Korekta cięcia siatki'}
           </h2>
           <p>
-            {reviewAll ? (
+            {reviewForTraining ? (
+              'Sprawdź linie między symbolami i zapisz. Zatwierdzone pełne siatki są pomijane.'
+            ) : reviewAll ? (
               'Sprawdź geometrię wszystkich plansz wybranych pełnych zdjęć, także dobrych propozycji. Zapisz sprawdzoną siatkę, nawet bez zmiany punktów. To ludzka weryfikacja geometrii; symbole zatwierdza się osobno.'
             ) : (
               <>
@@ -712,6 +758,7 @@ export function BoardGeometryCorrectionWorkspace({
           />
           <BoardGeometryCorrectionEditor
             enterToSave={Boolean(photoSeries)}
+            requireLattice={reviewForTraining}
             viewportControls
             key={target.key}
             keyboardEnabled={keyboardEnabled && !proposalEditing}
@@ -735,10 +782,14 @@ export function BoardGeometryCorrectionWorkspace({
                     : 'Sprawdź wszystkie plansze tego zdjęcia'}
                 </button>
               )}
-              <span>
-                Pozycja na zdjęciu: {item.positionIndex + 1} z 9. Zapis i
-                przyciski nawigacji przechodzą przez istniejący zakres.
-              </span>
+              {reviewForTraining ? (
+                <span>{acceptedCount} z 9 siatek zdjęcia zatwierdzonych.</span>
+              ) : (
+                <span>
+                  Pozycja na zdjęciu: {item.positionIndex + 1} z 9. Zapis i
+                  przyciski nawigacji przechodzą przez istniejący zakres.
+                </span>
+              )}
             </div>
           ) : null}
           {reviewAll ? (

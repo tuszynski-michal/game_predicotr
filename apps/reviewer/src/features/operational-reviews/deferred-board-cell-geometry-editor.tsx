@@ -136,6 +136,7 @@ export function BoardGeometryCorrectionEditor({
   onConflict,
   onSaved,
   previewWhileSourceLoads = false,
+  requireLattice = false,
   saveLabel = 'Zapisz geometrię i dalej',
   symbols = NO_SYMBOLS,
   symbolsLoading = false,
@@ -151,6 +152,7 @@ export function BoardGeometryCorrectionEditor({
   readonly onConflict: (message: string) => Promise<void>;
   readonly onSaved: (reviewItemId: string | null) => Promise<void>;
   readonly previewWhileSourceLoads?: boolean;
+  readonly requireLattice?: boolean;
   readonly saveLabel?: string;
   readonly symbols?: readonly CorrectionSymbol[];
   readonly symbolsLoading?: boolean;
@@ -487,6 +489,16 @@ export function BoardGeometryCorrectionEditor({
           );
         }
       }
+      if (requireLattice && initialLattice === null) {
+        try {
+          initialLattice = regularBoardLattice(initialBounds);
+        } catch {
+          // The operator can correct an invalid outline before generating nodes.
+        }
+      }
+      if (requireLattice && initialLattice !== null) {
+        setDetailedCorrection(true);
+      }
       setFlags(initialFlags);
       setLatticeNodes(initialLattice);
       latestLatticeRef.current = initialLattice;
@@ -515,6 +527,7 @@ export function BoardGeometryCorrectionEditor({
     autoSelectFirstCell,
     clearPreview,
     onConflict,
+    requireLattice,
     target,
     viewportControls,
     viewportPadding,
@@ -976,6 +989,7 @@ export function BoardGeometryCorrectionEditor({
     if (
       context === null ||
       corners === null ||
+      (requireLattice && latticeNodes === null) ||
       !previewIsCurrent ||
       saving ||
       loadingPreview ||
@@ -1395,8 +1409,9 @@ export function BoardGeometryCorrectionEditor({
             >
               Przywróć sugestię
             </button>
-            {(context.supportsLatticeEditing ??
-            context.suggestedLatticeNodes !== undefined) ? (
+            {requireLattice ||
+            (context.supportsLatticeEditing ??
+              context.suggestedLatticeNodes !== undefined) ? (
               <>
                 <button
                   className="textButton"
@@ -1773,11 +1788,16 @@ export function BoardGeometryCorrectionEditor({
       ) : null}
 
       <div className="deferredGeometrySaveBar">
-        <span>{context.saveHint}</span>
+        <span>
+          {requireLattice && latticeNodes === null
+            ? 'Ustaw rogi i wyznacz regularną siatkę, żeby zapisać wszystkie punkty.'
+            : context.saveHint}
+        </span>
         <button
           className="primaryButton"
           disabled={
             !previewIsCurrent ||
+            (requireLattice && latticeNodes === null) ||
             saving ||
             loadingPreview ||
             waitingForSymbols ||

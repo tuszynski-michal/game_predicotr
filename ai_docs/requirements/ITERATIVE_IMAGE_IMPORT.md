@@ -148,6 +148,11 @@ przełączony w locie między v18 i v20.
   Filtry zdjęcia/importu pozostają aktywne; opóźniony zapis nie zmienia
   nowo wybranego zakresu. Widok nie oblicza niewyświetlanych liczników.
 
+- Lokalna seria zdjęć w trybie przygotowania treningu pomija już zatwierdzone,
+  pełne siatki również po ponownym otwarciu linku. Istniejące cztery rogi
+  wyznaczają propozycję 24 punktów, którą operator sprawdza przed zapisem.
+  Po pełnym zatwierdzeniu zdjęcia Reviewer otwiera następne zdjęcie serii.
+
 - W kolejce niepełnych siatek pojedynczej planszy kadr pozostaje nieruchomy
   przez cały gest przeciągania narożnika lub wnętrza siatki. Dopiero puszczenie
   dopasowuje kadr do końcowej geometrii i automatycznie odświeża 15 cropów.

@@ -458,3 +458,7 @@ Pierwsza niezależna wersja uczy detektor plansz i siatkę pól od zera na zatwi
 W pierwszym prywatnym treningu Gang A1 pozycje w tym samym imporcie nie
 wymagają bufora, gdy kolejność jest potwierdzona rozłącznymi zakresami.
 Ocena pozostaje rozłączna na poziomie zdjęć i znanych powiązań. [D-621](../process/decisions/DECISION_LOG_2026.md#d-621--podział-pierwszego-treningu-gang-a1)
+
+Doszkolenie prywatnego modelu Gang A1 zachowuje tę zasadę dla tego samego
+udokumentowanego zestawu ujęć. Nowe korekty mogą zasilić naukę, a zdjęcia
+przypisane do kontroli zachowują swoje role.

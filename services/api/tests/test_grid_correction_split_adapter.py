@@ -331,3 +331,90 @@ def test_used_train_targets_survive_changed_copy_representative_but_not_new_geom
     context["usedTrainLabels"] = [label]
     assert adapter.previously_used_train_boards([label], context, "a" * 64) == 1
     assert adapter.previously_used_train_boards([{**label, "revision": 2}], context, "a" * 64) == 0
+
+
+def test_gang_retraining_inherits_the_attested_split_for_the_same_photos(monkeypatch):
+    photo_rows = rows()[:30]
+    game, cohort_id = uuid4(), uuid4()
+    imports = [photo_rows[0]["source"]["import_job_id"]]
+    historical_roles = {
+        row["source"]["id"]: role
+        for row, role in zip(
+            photo_rows[:21], ["TRAIN"] * 11 + ["VALIDATION"] * 5 + ["REGRESSION"] * 5, strict=True
+        )
+    }
+    cohort = SimpleNamespace(
+        status="frozen",
+        document={
+            "photoSplit": {
+                "photoSeparation": "gang-distinct-attested-photos-v1",
+                "importIds": imports,
+                "populationSha256": adapter.population_sha(photo_rows),
+            }
+        },
+    )
+    game_row = SimpleNamespace(code="gang")
+
+    class Session:
+        def get(self, model, key):
+            if model is adapter.GameModel:
+                return game_row if key == game else None
+            return cohort if key == (game, cohort_id) else None
+
+    class Reader:
+        def __init__(self, *args):
+            pass
+
+        def capture(self, *args):
+            return {"boardEligibleCount": 9, "positions": []}
+
+    monkeypatch.setattr(adapter, "population", lambda *args: photo_rows)
+    monkeypatch.setattr(adapter, "GridCohortEvidenceReader", Reader)
+    monkeypatch.setattr(
+        adapter,
+        "contexts",
+        lambda repo, game, ids, **kwargs: {
+            key: {
+                "componentIds": [],
+                "allowedRoles": [historical_roles[key]]
+                if key in historical_roles
+                else ["TRAIN", "VALIDATION", "REGRESSION"],
+                "priorRoles": [historical_roles[key]] if key in historical_roles else [],
+                "proofSha256": "f" * 64,
+            }
+            for key in ids
+        },
+    )
+    repo = SimpleNamespace(session=Session(), artifact_root="unused")
+    deadline = SimpleNamespace(check=lambda *args: None)
+
+    with pytest.raises(GridCohortError) as ordinary:
+        adapter.prepare_split(repo, game, imports, deadline)
+    assert ordinary.value.code == "GRID_CORRECTION_PROTECTION_CONFLICT"
+
+    split = adapter.prepare_split(repo, game, imports, deadline, private_base_cohort_id=cohort_id)
+    assert split["photoSeparation"] == "gang-distinct-attested-photos-v1"
+    assert [r["photos"] for r in split["roleCounts"]] == [20, 5, 5]
+    assert all(
+        pin["role"] == historical_roles.get(pin["sourceId"], "TRAIN") and not pin["buffer"]
+        for pin in split["sources"]
+    )
+    for different_game, requested_imports, requested_cohort in [
+        (uuid4(), imports, cohort_id),
+        (game, [str(uuid4())], cohort_id),
+        (game, imports, uuid4()),
+    ]:
+        with pytest.raises(GridCohortError) as unrelated:
+            adapter.prepare_split(
+                repo,
+                different_game,
+                requested_imports,
+                deadline,
+                private_base_cohort_id=requested_cohort,
+            )
+        assert unrelated.value.code == "GRID_CORRECTION_PROTECTION_CONFLICT"
+
+    photo_rows[-1]["source"]["relative_path"] = "changed.jpg"
+    with pytest.raises(GridCohortError) as changed:
+        adapter.prepare_split(repo, game, imports, deadline, private_base_cohort_id=cohort_id)
+    assert changed.value.code == "GRID_CORRECTION_PROTECTION_CONFLICT"

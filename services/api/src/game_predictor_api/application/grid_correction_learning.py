@@ -202,6 +202,8 @@ class GridCorrectionLearningService:
             options: dict[str, Any] = {}
             if command.get("weightInitialization") == "from_scratch":
                 options["private_from_scratch"] = True
+            if base is not None and base.get("privateBaseCohortId") is not None:
+                options["private_base_cohort_id"] = UUID(base["privateBaseCohortId"])
             if policy == "application-grid-corrections-v4":
                 options.update(
                     policy=policy,
@@ -479,6 +481,8 @@ class GridCorrectionLearningService:
                 "versionId": manifest["versionId"],
                 "familyId": view.get("targetFamilyId") or manifest["familyId"],
             }
+            if pins.get("weightInitialization") == "assigned_weights":
+                lineage_root["privateBaseCohortId"] = manifest.get("cohortId")
             excluded = {str(item["gameId"]) for item in view["exclusions"]}
             historic = [
                 pin
@@ -504,7 +508,7 @@ class GridCorrectionLearningService:
                     policy,
                     mode,
                     view["validationComponents"],
-                    **({"base": lineage_root} if experiment is not None else {}),
+                    base=lineage_root if experiment is not None or private else None,
                 )
                 view["importJobIds"] = imports
             if set(required) - {str(game), *(pin["gameId"] for pin in historic)}:
@@ -532,7 +536,9 @@ class GridCorrectionLearningService:
             view.update(historicalCohorts=historic, requiredGameIds=required)
             pins.update(scope=scope, historicalCohorts=historic)
             if not purpose_aware:
-                imports, split = self._split(game, command, policy, mode)
+                imports, split = self._split(
+                    game, command, policy, mode, base=lineage_root if private else None
+                )
                 view["importJobIds"] = imports
             pins["splitSha256"] = split["sha256"]
             if split.get("learningMaterial") is not None:

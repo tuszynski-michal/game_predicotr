@@ -463,6 +463,12 @@ buffer to zero on attested photo order. The split records and hashes
 historical anchors, an indivisible unattested import and role minima still
 govern partitioning. The evidence remains photo-only.
 
+A private Gang A1 warm start inherits the setting from the assigned model's
+frozen cohort only for the same imports and exact attested source population.
+The current role and copy/recording checks are applied during preview and
+cohort creation. A change to source membership or chronology restores the
+ordinary buffer.
+
 `application-grid-corrections-v3` / `application-grid-snapshot-v3` use
 `screen-grid-corrections-v1` preset v3 and split `grid-correction-split-v3`.
 The existing split solver applies full qualification per role, not to the global

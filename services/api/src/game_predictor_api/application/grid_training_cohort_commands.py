@@ -166,11 +166,14 @@ def prepare(
             mode=body["mode"],
             validation_assignments=body.get("validationAssignments"),
             content_sampling=content_sampling,
-            **(
-                {"private_from_scratch": True}
-                if body.get("weightInitialization") == "from_scratch"
-                else {}
+            private_base_cohort_id=(
+                UUID(manifest["cohortId"])
+                if body.get("privateLearning")
+                and body.get("weightInitialization") == "assigned_weights"
+                and manifest.get("cohortId")
+                else None
             ),
+            private_from_scratch=body.get("weightInitialization") == "from_scratch",
         )
     elif policy != POLICY:
         raise GridCohortError("GRID_COHORT_POLICY_UNSUPPORTED", "Unknown cohort policy.", 422)

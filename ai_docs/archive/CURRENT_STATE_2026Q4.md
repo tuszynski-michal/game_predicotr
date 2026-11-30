@@ -6,6 +6,12 @@ last_updated: 2026-10-16
 
 # Current State — archiwum 2026Q4
 
+### TASK-1285 — Podział zdjęć przy doszkoleniu Gang A1 (done)
+
+- Plik: `tasks/completed/1285-gang-warm-start-photo-split.md`.
+- Commit: **v1.7.708**.
+- Następna iteracja na tym samym materiale odtwarza istniejące role i dziedziczy zerowy bufor przypisanej prywatnej wersji.
+
 ### TASK-1284 — Propozycje modelu w serii zdjęć (done)
 
 - Plik: `tasks/completed/1284-model-grid-review-series.md`.

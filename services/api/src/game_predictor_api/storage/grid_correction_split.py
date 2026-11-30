@@ -39,9 +39,11 @@ from game_predictor_api.domain.grid_learning_reference import source_reference
 from game_predictor_api.domain.grid_training_cohorts import GridCohortError, digest
 from game_predictor_api.storage.grid_preparation_progress import report_preparation
 from game_predictor_api.storage.grid_training_cohort_evidence import GridCohortEvidenceReader
+from game_predictor_api.storage.grid_training_cohort_models import GridTrainingCohortModel
 from game_predictor_api.storage.models import GameModel
 
 CORRECTIONS_POLICY = CORRECTION_POLICY
+_GANG_PHOTO_SEPARATION = "gang-distinct-attested-photos-v1"
 
 
 def previously_used_train_boards(
@@ -223,6 +225,24 @@ def contexts(
     return result
 
 
+def _inherits_gang_photo_separation(
+    repo: Any,
+    game: UUID,
+    imports: list[str],
+    rows: list[dict[str, Any]],
+    base_cohort_id: UUID,
+) -> bool:
+    cohort = repo.session.get(GridTrainingCohortModel, (game, base_cohort_id))
+    if cohort is None or cohort.status != "frozen":
+        return False
+    split = cohort.document.get("photoSplit") or {}
+    return (
+        split.get("photoSeparation") == _GANG_PHOTO_SEPARATION
+        and split.get("importIds") == imports
+        and split.get("populationSha256") == population_sha(rows)
+    )
+
+
 def prepare_split(
     repo: Any,
     game: UUID,
@@ -235,17 +255,31 @@ def prepare_split(
     validation_components: list[dict[str, Any]] | None = None,
     content_sampling: dict[str, Any] | None = None,
     private_from_scratch: bool = False,
+    private_base_cohort_id: UUID | None = None,
 ) -> dict[str, Any]:
     rows = population(repo, game, imports)
     report_preparation("source_inventory", len(rows), len(rows))
     purpose_aware = policy == "application-grid-corrections-v4"
     screen = policy == SCREEN_CORRECTION_POLICY or (purpose_aware and mode == "screen+grid")
     incremental = purpose_aware or policy in (CORRECTION_POLICY, SCREEN_CORRECTION_POLICY)
-    if private_from_scratch and screen and content_sampling is None:
+    gang_photo_split = False
+    if content_sampling is None and (
+        (private_from_scratch and screen) or private_base_cohort_id is not None
+    ):
         game_row = repo.session.get(GameModel, game)
-        gang_photo_split = game_row is not None and game_row.code == "gang"
-    else:
-        gang_photo_split = False
+        gang_photo_split = (
+            game_row is not None
+            and game_row.code == "gang"
+            and (
+                (private_from_scratch and screen)
+                or (
+                    private_base_cohort_id is not None
+                    and _inherits_gang_photo_separation(
+                        repo, game, imports, rows, private_base_cohort_id
+                    )
+                )
+            )
+        )
     buffer_photos = 0 if gang_photo_split else BUFFER_PHOTOS
     metadata = contexts(
         repo,
@@ -529,7 +563,7 @@ def prepare_split(
             else {}
         ),
         "solverVersion": solved.solver_version,
-        **({"photoSeparation": "gang-distinct-attested-photos-v1"} if gang_photo_split else {}),
+        **({"photoSeparation": _GANG_PHOTO_SEPARATION} if gang_photo_split else {}),
         "sources": pins,
         "importIds": imports,
         "populationSha256": population_sha(rows),

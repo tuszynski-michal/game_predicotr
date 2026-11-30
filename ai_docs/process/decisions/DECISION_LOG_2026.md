@@ -29,6 +29,13 @@ znane powiązania nagrań, ochrona historycznych danych i niejednoznacznych
 importów pozostają wymagane. Podział daje dowód rozdzielności zdjęć i
 znanych powiązań. Niezależność sesji pozostaje niepotwierdzona.
 
+Doprecyzowanie 2026-12-01, TASK-1285: doszkolenie od prywatnych wag Gang A1
+zachowuje podział, gdy zamrożony zbiór przypisanego modelu ma znacznik
+`gang-distinct-attested-photos-v1` i identyczny zakres importów oraz odcisk
+tożsamości i kolejności źródeł. Nowe zatwierdzenia nie zmieniają tego odcisku.
+Role i ochrona wszystkich użytych zdjęć nadal wynikają z historii użycia.
+Zmiana materiału utrzymuje domyślne reguły bufora.
+
 ## D-620 — Partie podejrzanych siatek Mumii A2
 
 Status: accepted. Data: 2026-11-19. TASK-1265.

@@ -30,7 +30,7 @@ Zachować rozdział ról, grupy nagrań, kopie i istniejące zabezpieczenia.
 
 ## Outcome
 
-Commit: v1.7.704 (hash dopisuje kolejny commit).
+Commit: v1.7.704 / `62c8d687c1f5a7b933f88a88313a514a3e3a6e46`.
 
 Podgląd na zapisanych danych Gang A1 dopuszcza pierwszy prywatny trening.
 Z 21 pełnych zdjęć 11 jest do nauki, 5 do walidacji i 5 do kontroli regresji.

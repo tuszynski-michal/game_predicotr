@@ -9,7 +9,7 @@ last_updated: 2026-10-16
 ### TASK-1283 — Podział pierwszego treningu Gang A1 (done)
 
 - Plik: `tasks/completed/1283-gang-first-training-photo-split.md`.
-- Commit: **v1.7.704**.
+- Commit: **v1.7.704 / `62c8d687c1f5a7b933f88a88313a514a3e3a6e46`**.
 - Rozdział 11/5/5 zdjęć na rzeczywistych danych bez bufora listy importu. Zachowano kopie, znane nagrania, ochrony i minima.
 
 ### TASK-1282 — Cztery rogi w serii treningowej (done)

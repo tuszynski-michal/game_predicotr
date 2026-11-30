@@ -115,7 +115,7 @@ Pozostałe plany z aktywnymi taskami zamknięto 2026-10-16 (TASK-1024): ich task
 
 ## Ostatnie 10 ukończonych tasków
 
-- **TASK-1285** — Podział zdjęć przy doszkoleniu Gang A1 — v1.7.708 — tasks/completed/1285-gang-warm-start-photo-split.md
+- **TASK-1285** — Podział zdjęć przy doszkoleniu Gang A1 — v1.7.708 / `45b34285` — tasks/completed/1285-gang-warm-start-photo-split.md
 - **TASK-1284** — Propozycje modelu w serii zdjęć — v1.7.706 / `1a04e973` — tasks/completed/1284-model-grid-review-series.md
 - **TASK-1283** — Podział pierwszego treningu Gang A1 — v1.7.704 / `62c8d687` — tasks/completed/1283-gang-first-training-photo-split.md
 - **TASK-1282** — Cztery rogi w serii treningowej — v1.7.702 / `fdc382e9` — tasks/completed/1282-reviewer-training-four-corners.md

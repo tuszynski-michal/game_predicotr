@@ -29,7 +29,7 @@ chronione w tym samym zbiorze zdjęć.
 
 ## Outcome
 
-Commit: v1.7.708 (hash dopisuje kolejny commit).
+Commit: v1.7.708 / `45b342850ffd713a2e36430a7579415aa236d8d2`.
 
 - Podgląd i przygotowanie dziedziczą regułę wyłącznie z zamrożonej kohorty przypisanej wersji tej samej gry i identycznych źródeł. Dotychczasowe role nie zmieniają się.
 - Test regresji odtwarza konflikt podziału oraz poprawne przypisanie 20 zdjęć do nauki i dwóch grup po 5 zdjęć do oceny. Sprawdza też brak dziedziczenia dla innej gry, importu, nieznanej kohorty oraz różniącego się źródła.

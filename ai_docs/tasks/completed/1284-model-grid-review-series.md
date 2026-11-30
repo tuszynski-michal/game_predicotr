@@ -27,7 +27,7 @@ Reviewer otwiera jedną lokalną kolejkę pełnych propozycji nowego modelu dla 
 
 ## Outcome
 
-Commit: v1.7.706 (hash dopisuje kolejny commit).
+Commit: v1.7.706 / `1a04e9732d54a17ac57c9e826fda498c41e20daa`.
 
 - Opcjonalne propozycje serii, wiązanie do bieżących rewizji, odrębne lokalne szkice, ten sam zapis operatora.
 - Weryfikacja: 10 testów logiki, 50 testów interakcji, lint zmienionych plików i typecheck. Na rzeczywistych danych sprawdzono 77 pełnych, jednoznacznie przypisanych propozycji z 9 zdjęć i 4 istniejące zatwierdzenia.

@@ -9,7 +9,7 @@ last_updated: 2026-10-16
 ### TASK-1284 — Propozycje modelu w serii zdjęć (done)
 
 - Plik: `tasks/completed/1284-model-grid-review-series.md`.
-- Commit: **v1.7.706**.
+- Commit: **v1.7.706 / `1a04e9732d54a17ac57c9e826fda498c41e20daa`**.
 - Pełne propozycje modelu w istniejącej kolejce, z czterema uchwytami i pomijaniem bieżących zatwierdzeń.
 
 ### TASK-1283 — Podział pierwszego treningu Gang A1 (done)

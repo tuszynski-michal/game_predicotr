@@ -113,8 +113,6 @@ type ImportAction =
   | 'choose-folder'
   | 'list-ready'
   | 'preflight'
-  | 'geometry-preflight'
-  | 'start-ready'
   | 'delete-ready'
   | 'reprocess-import'
   | 'refresh-status'
@@ -123,6 +121,10 @@ type ImportAction =
   | 'register-curated'
   | 'start-curated'
   | 'engine-policy';
+
+type FolderAction = 'geometry-preflight' | 'start-ready';
+type FolderActionNotice = { readonly message: string; readonly error?: true };
+type FolderActionState = FolderAction | FolderActionNotice;
 
 function replacementPreviewStorageKey(gameId: string, uploadId: string) {
   return `page-geometry-replacement-preview:${gameId}:${uploadId}`;
@@ -368,6 +370,10 @@ export function ImageFolderImportPanel({
     readonly JobResponse[]
   >([]);
   const [activeAction, setActiveAction] = useState<ImportAction | null>(null);
+  const pendingFolderActions = useRef(new Set<string>());
+  const [folderActions, setFolderActions] = useState<
+    ReadonlyMap<string, FolderActionState>
+  >(new Map());
   const [error, setError] = useState('');
   const [feedback, setFeedback] = useState('');
   const [refreshToken, setRefreshToken] = useState(0);
@@ -394,7 +400,13 @@ export function ImageFolderImportPanel({
     };
   }, [gameId, geometryEngineVariant, preflight, readyUploadId]);
   const folderInputRef = useRef<HTMLInputElement | null>(null);
-  const busy = activeAction !== null;
+  const panelActionPending = activeAction !== null;
+  const busy =
+    panelActionPending ||
+    [...folderActions.values()].some((action) => typeof action === 'string');
+  const activeFolderAction =
+    readyUploadId === null ? undefined : folderActions.get(readyUploadId);
+  const activeFolderPending = typeof activeFolderAction === 'string';
   const activeBrowserGeometryPreflightJob =
     preflight !== null &&
     geometryPreflightJob !== null &&
@@ -916,7 +928,8 @@ export function ImageFolderImportPanel({
     uploadId: string,
     requestedVariant: GeometryEngineVariant | undefined = geometryEngineVariant,
   ) {
-    if (busy) return;
+    if (panelActionPending || pendingFolderActions.current.has(uploadId))
+      return;
     setActiveAction('preflight');
     setError('');
     setFeedback('Sprawdzanie gotowego stagingu i decyzji kanonicznych…');
@@ -934,6 +947,12 @@ export function ImageFolderImportPanel({
         setError(result.error);
         return;
       }
+      activeReportIdentityRef.current = {
+        gameId,
+        geometryEngineVariant: requestedVariant,
+        preflight: result.data,
+        readyUploadId: uploadId,
+      };
       setReadyUploadId(uploadId);
       setPreflight(result.data);
       setGeometryEngineVariant(requestedVariant);
@@ -991,156 +1010,186 @@ export function ImageFolderImportPanel({
     }
   }
 
-  async function startReadyImport() {
-    if (
-      busy ||
-      readyUploadId === null ||
-      preflight === null ||
-      !readyImportStartAllowed
-    ) {
+  function isOpenImportReport(report: BrowserImageImportPreflightResponse) {
+    const current = activeReportIdentityRef.current;
+    return (
+      current.gameId === report.gameId &&
+      current.readyUploadId === report.uploadId &&
+      current.preflight?.preflightChecksumSha256 ===
+        report.preflightChecksumSha256
+    );
+  }
+
+  async function submitFolderAction(
+    uploadId: string,
+    action: FolderAction,
+    submit: () => Promise<FolderActionNotice>,
+  ) {
+    if (panelActionPending || pendingFolderActions.current.has(uploadId))
       return;
-    }
-    setActiveAction('start-ready');
+    pendingFolderActions.current.add(uploadId);
+    setFolderActions((current) => new Map(current).set(uploadId, action));
     setError('');
-    setFeedback('Ponowna weryfikacja raportu i tworzenie joba…');
+    setFeedback('');
+    let notice: FolderActionNotice;
     try {
+      notice = await submit();
+    } catch {
+      notice = {
+        error: true,
+        message:
+          action === 'start-ready'
+            ? 'Nie udało się utworzyć importu plansz.'
+            : 'Nie udało się wysłać preflightu geometrii stron.',
+      };
+    } finally {
+      pendingFolderActions.current.delete(uploadId);
+    }
+    setFolderActions((current) => new Map(current).set(uploadId, notice));
+  }
+
+  function rememberGeometryPreflight(job: JobResponse) {
+    setGeometryPreflightJobs((current) => [
+      job,
+      ...current.filter((item) => item.id !== job.id),
+    ]);
+  }
+
+  async function startReadyImport() {
+    const report = preflight;
+    if (readyUploadId === null || report === null || !readyImportStartAllowed)
+      return;
+    const uploadId = readyUploadId;
+    await submitFolderAction(uploadId, 'start-ready', async () => {
       const result = await startReadyBrowserImageImport(
         api,
-        readyUploadId,
+        uploadId,
         gameId,
-        preflight.manifestChecksumSha256,
-        preflight.preflightChecksumSha256,
+        report.manifestChecksumSha256,
+        report.preflightChecksumSha256,
         activeBrowserGeometryPreflightJob?.id,
         geometryManifestChecksum ?? undefined,
         boardCellProcessingMode,
-        preflight.imageEnginePolicyRevision,
-        preflight.symbolModelInferenceFingerprint ?? undefined,
-        preflight.gridProfileInferenceFingerprint,
+        report.imageEnginePolicyRevision,
+        report.symbolModelInferenceFingerprint ?? undefined,
+        report.gridProfileInferenceFingerprint,
         geometryGuardResolutionManifest?.id,
         geometryGuardResolutionManifest?.manifestChecksumSha256,
         geometryEngineVariant,
-        preflight.symbolModelSnapshotFingerprint ?? undefined,
+        report.symbolModelSnapshotFingerprint ?? undefined,
         neuralUnboundSourceCount > 0 ? neuralUnboundSourceCount : undefined,
-        preflight.replacementSelection,
+        report.replacementSelection,
       );
       if (!result.ok) {
         if (
           result.code === 'NEURAL_GRID_UNBOUND_SOURCES_CONFIRMATION_REQUIRED'
         ) {
-          // The pinned manifest has a different unbound count than this
-          // report: show the current count and ask for a new confirmation.
-          setNeuralUnboundConfirmation(null);
-          const fresh = await previewReadyBrowserImageImport(
-            api,
-            readyUploadId,
-            gameId,
-            geometryEngineVariant,
-          );
-          if (fresh.ok) setPreflight(fresh.data);
-          setError(
-            'Liczba zdjęć bez przypisania plansz zmieniła się. Sprawdź ostrzeżenie i potwierdź pominięcie ponownie.',
-          );
-          return;
+          if (isOpenImportReport(report)) {
+            setNeuralUnboundConfirmation(null);
+            const fresh = await previewReadyBrowserImageImport(
+              api,
+              uploadId,
+              gameId,
+              geometryEngineVariant,
+            );
+            if (fresh.ok && isOpenImportReport(report))
+              setPreflight(fresh.data);
+          }
+          return {
+            error: true,
+            message:
+              'Liczba zdjęć bez przypisania plansz zmieniła się. Sprawdź ostrzeżenie i potwierdź pominięcie ponownie.',
+          };
         }
-        setError(result.error);
-        return;
+        return { error: true, message: result.error };
       }
       const imageJob = result.data.job;
       if (isImageImportJob(imageJob)) {
         if (
           !jobMatchesBoardCellProcessingMode(imageJob, boardCellProcessingMode)
         ) {
-          setError(
-            'API zwróciło import z innym snapshotem cięcia siatki niż wybrany. Odśwież raport przed ponowieniem.',
-          );
           await refreshJobs();
-          return;
+          return {
+            error: true,
+            message:
+              'API zwróciło import z innym snapshotem cięcia siatki niż wybrany. Odśwież raport przed ponowieniem.',
+          };
         }
         setJobs((current) => [
           imageJob,
           ...current.filter((item) => item.id !== imageJob.id),
         ]);
       }
-      setFeedback(
-        result.data.created
-          ? `Import ${imageJob.id} utworzony w ${executionEngineLabel} — oczekuje na worker.`
-          : `Import ${imageJob.id} już istnieje w ${executionEngineLabel}. Nie utworzono drugiego joba.`,
-      );
       try {
         window.localStorage.removeItem(
-          replacementPreviewStorageKey(gameId, readyUploadId),
+          replacementPreviewStorageKey(gameId, uploadId),
         );
       } catch {
         // Import state is durable in the API even when browser storage is unavailable.
       }
-      setReplacementPreview(null);
-      setSelection(null);
-      setSelectionDisplayName('');
-      setPreflight(null);
-      setGeometryPreflightJob(null);
-      setGeometryGuardResolutionManifest(null);
+      if (isOpenImportReport(report)) {
+        setReplacementPreview(null);
+        setSelection(null);
+        setSelectionDisplayName('');
+        setPreflight(null);
+        setGeometryPreflightJob(null);
+        setGeometryGuardResolutionManifest(null);
+      }
       await refreshJobs();
-    } catch {
-      setError('Nie udało się utworzyć importu plansz.');
-    } finally {
-      setActiveAction(null);
-    }
+      return {
+        message: result.data.created
+          ? `Import ${imageJob.id} utworzony w ${executionEngineLabel} — oczekuje na worker.`
+          : `Import ${imageJob.id} już istnieje w ${executionEngineLabel}. Nie utworzono drugiego joba.`,
+      };
+    });
   }
 
   async function startGeometryPreflight(managedSourceJobId?: string) {
+    const report = preflight;
     if (
-      busy ||
       readyUploadId === null ||
-      preflight === null ||
-      !preflight.geometryPreflightRequired ||
-      !preflight.geometryEngineVariantEnabled
+      report === null ||
+      !report.geometryPreflightRequired ||
+      !report.geometryEngineVariantEnabled
     ) {
       return;
     }
-    setActiveAction('geometry-preflight');
-    setError('');
-    setFeedback('Tworzę analizę geometrii zdjęć…');
-    try {
+    const uploadId = readyUploadId;
+    await submitFolderAction(uploadId, 'geometry-preflight', async () => {
       const result = await startBrowserPageGeometryPreflight(
         api,
-        readyUploadId,
+        uploadId,
         gameId,
         pageRegistrationVariant,
         geometryEngineVariant,
         managedSourceJobId,
       );
-      if (!result.ok) {
-        setError(result.error);
-        return;
+      if (!result.ok) return { error: true, message: result.error };
+
+      const job = result.data.job;
+      rememberGeometryPreflight(job);
+      if (isOpenImportReport(report)) {
+        setGeometryPreflightJob(job);
+        setPreflight((current) =>
+          current === null
+            ? null
+            : {
+                ...current,
+                geometryPreflightArtifactBlockerCode:
+                  'IMAGE_PAGE_GEOMETRY_PREFLIGHT_IN_PROGRESS',
+                geometryPreflightArtifactBlockerMessage:
+                  'Preflight geometrii jest w trakcie wykonywania.',
+                geometryPreflightArtifactReady: false,
+                geometryPreflightJob: job,
+              },
+        );
       }
-      setGeometryPreflightJob(result.data.job);
-      setGeometryPreflightJobs((current) => [
-        result.data.job,
-        ...current.filter((job) => job.id !== result.data.job.id),
-      ]);
-      setPreflight((current) =>
-        current === null
-          ? null
-          : {
-              ...current,
-              geometryPreflightArtifactBlockerCode:
-                'IMAGE_PAGE_GEOMETRY_PREFLIGHT_IN_PROGRESS',
-              geometryPreflightArtifactBlockerMessage:
-                'Preflight geometrii jest w trakcie wykonywania.',
-              geometryPreflightArtifactReady: false,
-              geometryPreflightJob: result.data.job,
-            },
-      );
-      setFeedback(
-        result.data.created
-          ? `Preflight geometrii ${result.data.job.id} utworzony — oczekuje na worker.`
-          : `Preflight geometrii ${result.data.job.id} już istnieje.`,
-      );
-    } catch {
-      setError('Nie udało się utworzyć preflightu geometrii stron.');
-    } finally {
-      setActiveAction(null);
-    }
+      return {
+        message: result.data.created
+          ? `Preflight geometrii ${job.id} utworzony — oczekuje na worker.`
+          : `Preflight geometrii ${job.id} już istnieje.`,
+      };
+    });
   }
 
   async function handlePageGeometrySourceReplaced(
@@ -1217,33 +1266,34 @@ export function ImageFolderImportPanel({
   }
 
   async function retryGeometryPreflight() {
-    if (busy || !canRetryPageGeometryPreflight(geometryPreflightJob)) return;
-    setActiveAction('geometry-preflight');
-    setError('');
-    setFeedback('Ponawiam istniejący preflight pełnej geometrii 3×3…');
-    try {
-      const result = await retryBrowserPageGeometryPreflight(
-        api,
-        geometryPreflightJob.id,
-      );
-      if (!result.ok) {
-        setError(result.error);
-        return;
-      }
-      setGeometryPreflightJob(result.data);
-      setFeedback(
-        `Preflight geometrii ${result.data.id} ponowiony — oczekuje na worker.`,
-      );
-    } catch {
-      setError('Nie udało się ponowić preflightu geometrii stron.');
-    } finally {
-      setActiveAction(null);
-    }
+    const report = preflight;
+    const job = geometryPreflightJob;
+    if (
+      readyUploadId === null ||
+      report === null ||
+      !canRetryPageGeometryPreflight(job)
+    )
+      return;
+    await submitFolderAction(readyUploadId, 'geometry-preflight', async () => {
+      const result = await retryBrowserPageGeometryPreflight(api, job.id);
+      if (!result.ok) return { error: true, message: result.error };
+      rememberGeometryPreflight(result.data);
+      if (isOpenImportReport(report)) setGeometryPreflightJob(result.data);
+      return {
+        message: `Preflight geometrii ${result.data.id} ponowiony — oczekuje na worker.`,
+      };
+    });
   }
 
   async function rerunGeometryPreflightAfterCorrection(
     managedSourceJobId?: string,
   ) {
+    if (
+      panelActionPending ||
+      readyUploadId === null ||
+      pendingFolderActions.current.has(readyUploadId)
+    )
+      return;
     setGeometryPreflightJob(null);
     await startGeometryPreflight(managedSourceJobId);
   }
@@ -1251,6 +1301,7 @@ export function ImageFolderImportPanel({
   async function deleteReadyStaging(uploadId: string) {
     if (
       busy ||
+      pendingFolderActions.current.has(uploadId) ||
       !window.confirm('Usunąć nieużywany staging i zwolnić miejsce?')
     ) {
       return;
@@ -1329,7 +1380,7 @@ export function ImageFolderImportPanel({
   }
 
   async function refreshStatus() {
-    if (busy) return;
+    if (panelActionPending || activeFolderPending) return;
     setActiveAction('refresh-status');
     setError('');
     try {
@@ -1746,6 +1797,8 @@ export function ImageFolderImportPanel({
         ) : null}
         <ul className="importCompactList">
           {readySelections.map((ready) => {
+            const folderAction = folderActions.get(ready.uploadId);
+            const folderPending = typeof folderAction === 'string';
             const imported = readyBoardImportHasImport(ready);
             const neuralHistory = readySelectionHasNeuralImport(
               jobs,
@@ -1775,7 +1828,7 @@ export function ImageFolderImportPanel({
                     <button
                       aria-busy={activeAction === 'preflight' && active}
                       className="secondaryButton"
-                      disabled={busy}
+                      disabled={panelActionPending || folderPending}
                       onClick={() =>
                         void prepareReadyImport(
                           ready.uploadId,
@@ -1800,7 +1853,11 @@ export function ImageFolderImportPanel({
                     {!imported && !usesNeuralGrid ? (
                       <button
                         className="secondaryButton"
-                        disabled={busy || selectiveCapability?.enabled !== true}
+                        disabled={
+                          panelActionPending ||
+                          folderPending ||
+                          selectiveCapability?.enabled !== true
+                        }
                         onClick={() =>
                           void prepareReadyImport(
                             ready.uploadId,
@@ -1824,6 +1881,18 @@ export function ImageFolderImportPanel({
                       </button>
                     ) : null}
                   </div>
+                ) : null}
+                {folderAction !== undefined && !folderPending ? (
+                  <p
+                    className={
+                      folderAction.error
+                        ? 'feedbackBanner feedbackBannerError'
+                        : 'curatedImportStatus'
+                    }
+                    role={folderAction.error ? 'alert' : 'status'}
+                  >
+                    {folderAction.message}
+                  </p>
                 ) : null}
                 {imported && !neuralHistory ? (
                   <p className="curatedImportStatus">
@@ -2002,10 +2071,12 @@ export function ImageFolderImportPanel({
                     {preflight.geometryPreflightRequired ? (
                       <div className="importActionButtons">
                         <button
-                          aria-busy={activeAction === 'geometry-preflight'}
+                          aria-busy={folderAction === 'geometry-preflight'}
                           className="secondaryButton"
                           disabled={
-                            busy || !preflight.geometryEngineVariantEnabled
+                            panelActionPending ||
+                            folderPending ||
+                            !preflight.geometryEngineVariantEnabled
                           }
                           onClick={() =>
                             canRetryPageGeometryPreflight(geometryPreflightJob)
@@ -2016,7 +2087,7 @@ export function ImageFolderImportPanel({
                           }
                           type="button"
                         >
-                          {activeAction === 'geometry-preflight'
+                          {folderAction === 'geometry-preflight'
                             ? 'Tworzenie preflightu…'
                             : canRetryPageGeometryPreflight(
                                   geometryPreflightJob,
@@ -2093,7 +2164,7 @@ export function ImageFolderImportPanel({
                               <label>
                                 <input
                                   checked={neuralUnboundSkipAccepted}
-                                  disabled={busy}
+                                  disabled={panelActionPending || folderPending}
                                   onChange={(event) =>
                                     setNeuralUnboundConfirmation(
                                       event.target.checked
@@ -2326,7 +2397,7 @@ export function ImageFolderImportPanel({
           <label>
             Dopasowanie geometrii zdjęcia
             <select
-              disabled={busy}
+              disabled={panelActionPending || activeFolderPending}
               onChange={(event) =>
                 setPageRegistrationVariant(
                   event.target.value as PageRegistrationVariant,
@@ -2341,13 +2412,17 @@ export function ImageFolderImportPanel({
         ) : null}
         <div className="importActionButtons">
           <button
-            aria-busy={activeAction === 'start-ready'}
+            aria-busy={activeFolderAction === 'start-ready'}
             className="primaryButton"
-            disabled={busy || !readyImportStartAllowed}
+            disabled={
+              panelActionPending ||
+              activeFolderPending ||
+              !readyImportStartAllowed
+            }
             onClick={() => void startReadyImport()}
             type="button"
           >
-            {activeAction === 'start-ready'
+            {activeFolderAction === 'start-ready'
               ? 'Uruchamianie…'
               : preflight === null
                 ? 'Przygotuj raport, aby rozpocząć import'

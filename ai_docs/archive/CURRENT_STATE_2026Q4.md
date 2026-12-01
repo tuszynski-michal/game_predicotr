@@ -6,6 +6,12 @@ last_updated: 2026-10-16
 
 # Current State — archiwum 2026Q4
 
+### TASK-1287 — Dodawanie folderów do kolejki z ekranu importu (done)
+
+- Zadanie: `tasks/completed/1287-import-folder-queue-ui.md`.
+- Commit: **v1.7.712**.
+- Preflight, ponowienie i import blokują ponowne wysyłanie wyłącznie dla własnego folderu. Odbiór potwierdził trzy scenariusze z późną odpowiedzią. Wdrożenie Admina oczekuje.
+
 ### TASK-1286 — Pominięcie zdjęcia z korektą innego importu (done)
 
 - Zadanie: `tasks/completed/1286-skip-foreign-geometry-source.md`.

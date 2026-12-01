@@ -1839,6 +1839,11 @@ Powtórzenie
 tej samej akcji dla tego samego stagingu zwraca istniejący job (`created=false`)
 i nie tworzy duplikatu.
 
+Gdy ekran wysyła polecenie preflightu, ponowienia lub importu dla jednego
+folderu, operator może otworzyć raport innego folderu i dodać jego zadanie.
+Blokada powtórnego wysłania i wynik polecenia dotyczą konkretnego folderu.
+Worker podejmuje zapisane zadania w dotychczasowej kolejności.
+
 Po TASK-0582/TASK-0583 staging ma trwałe pole `boardImportStatus`:
 `ready`, `importing`, `boards_imported` albo `failed`. Lista nie zwraca
 identyfikatora ani statusu joba jako stanu karty. Joby pozostają historią,

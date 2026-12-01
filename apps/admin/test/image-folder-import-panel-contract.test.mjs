@@ -228,7 +228,7 @@ test('reopens the completed engine variant and replays a report without dispatch
   );
   assert.match(
     stagingActions,
-    /disabled=\{\s*busy \|\| selectiveCapability\?\.enabled !== true\s*\}/,
+    /disabled=\{\s*panelActionPending \|\|\s*folderPending \|\|\s*selectiveCapability\?\.enabled !== true\s*\}/,
   );
   assert.match(stagingActions, /Przetwórz w v1\.1/);
   assert.doesNotMatch(stagingActions, /Przetwórz w v1\.0/);

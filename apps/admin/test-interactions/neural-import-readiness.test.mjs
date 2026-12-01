@@ -211,6 +211,167 @@ async function mount(prior = null, processing = false, options = {}) {
   return { root, calls, reportCalls, preflightCalls, api, source };
 }
 
+for (const action of ['preflight', 'retry', 'import']) {
+  test(`one folder's pending ${action} does not block queueing another folder`, async () => {
+    const uploads = ['selection', 'second'];
+    const folders = uploads.map((uploadId, index) => ({
+      uploadId,
+      gameId: 'game',
+      displayName: `Folder ${uploadId}`,
+      manifestChecksumSha256: index ? 'f'.repeat(64) : 'b'.repeat(64),
+      uploadedFileCount: 100,
+      expectedTotalBytes: 1000,
+      boardImportStatus: 'ready',
+      createdAt: '2026-10-06',
+    }));
+    const firstGeometry =
+      action === 'preflight'
+        ? null
+        : { ...geometry, status: action === 'retry' ? 'failed' : 'completed' };
+    const firstJob = {
+      ...geometry,
+      id: action === 'retry' ? geometry.id : 'queued-first',
+      status: 'created',
+    };
+    const secondJob = {
+      ...geometry,
+      id: 'queued-second',
+      status: 'created',
+      inputPayload: {
+        ...geometry.inputPayload,
+        sourceSelectionId: 'second',
+        sourceManifestSha256: folders[1].manifestChecksumSha256,
+      },
+    };
+    const requests = [];
+    let finishFirst;
+    const pending = new Promise((resolve) => {
+      finishFirst = resolve;
+    });
+    const runningImport = {
+      ...previous,
+      status: 'processing',
+      inputPayload: { ...previous.inputPayload, sourceSelectionId: 'other' },
+    };
+    const jobForImport = {
+      ...previous,
+      status: 'created',
+      id: 'queued-import',
+      inputPayload: {
+        ...previous.inputPayload,
+        imageGeometryRollout: { geometryMode: 'structured_lattice_v3' },
+      },
+    };
+    const { root } = await mount(runningImport, false, {
+      openReport: false,
+      readyResult: () => ({ data: folders }),
+      clientOverrides: {
+        listJobs: async ({ jobType }) => ({
+          data: jobType === 'validate' ? [] : [runningImport],
+        }),
+        getJob: async (id) => ({
+          data: id === secondJob.id ? secondJob : firstJob,
+        }),
+        previewReadyBrowserImageImport: async (uploadId) => ({
+          data: {
+            ...folders.find((folder) => folder.uploadId === uploadId),
+            preflightChecksumSha256: 'e'.repeat(64),
+            gridProfileInferenceFingerprint: 'grid',
+            imageEnginePolicyRevision: 1,
+            imageEnginePolicy: 'structured_lattice_v3',
+            geometryEngineVariantEnabled: true,
+            geometryPreflightJob:
+              uploadId === 'selection' ? firstGeometry : null,
+            geometryPreflightArtifactReady:
+              uploadId === 'selection' && action === 'import',
+            geometryPreflightRequired: true,
+            unclassifiedColdStartAllowed: true,
+            sourceFileCount: 100,
+            newSequenceCount: 900,
+            reusedSequenceCount: 0,
+            skippedSourceCount: 0,
+            warnings: [],
+          },
+        }),
+        startBrowserPageGeometryPreflight: async (uploadId) => {
+          requests.push(uploadId);
+          return uploadId === 'selection'
+            ? await pending
+            : { data: { created: true, job: secondJob } };
+        },
+        retryJob: async (id) => {
+          requests.push(id);
+          return await pending;
+        },
+        startReadyBrowserImageImport: async (uploadId) => {
+          requests.push(uploadId);
+          return await pending;
+        },
+      },
+    });
+    const row = (uploadId) =>
+      [...document.querySelectorAll('.importCompactList > li')].find((item) =>
+        item.textContent.includes(`Folder ${uploadId}`),
+      );
+    const rowButton = (uploadId, label) =>
+      [...row(uploadId).querySelectorAll('button')].find(
+        (item) => item.textContent === label,
+      );
+    try {
+      await act(async () => rowButton('selection', 'Pokaż raport').click());
+      const submit = button(
+        action === 'import'
+          ? 'Rozpocznij pierwszy import V3 bez modelu'
+          : action === 'retry'
+            ? 'Ponów preflight'
+            : 'Przygotuj geometrię stron',
+      );
+      await act(async () => submit.click());
+      assert.equal(submit.disabled, true);
+      await act(async () => submit.click());
+      assert.equal(requests.length, 1);
+      assert.equal(rowButton('selection', 'Odśwież raport').disabled, true);
+      assert.equal(rowButton('second', 'Pokaż raport').disabled, false);
+      await act(async () => rowButton('second', 'Pokaż raport').click());
+      await act(async () =>
+        rowButton('second', 'Przygotuj geometrię stron').click(),
+      );
+      assert.deepEqual(requests, [
+        action === 'retry' ? 'geometry' : 'selection',
+        'second',
+      ]);
+      assert.match(row('second').textContent, /queued-second/);
+      await act(async () =>
+        finishFirst(
+          action === 'retry'
+            ? { data: firstJob }
+            : {
+                data: {
+                  created: true,
+                  job: action === 'import' ? jobForImport : firstJob,
+                },
+              },
+        ),
+      );
+      assert.ok(rowButton('second', 'Odśwież preflight geometrii'));
+      assert.equal(
+        row('selection')
+          .querySelector('[role="status"]')
+          .textContent.includes(
+            action === 'import' ? jobForImport.id : firstJob.id,
+          ),
+        true,
+      );
+      assert.match(
+        row('second').querySelector('[role="status"]').textContent,
+        /queued-second/,
+      );
+    } finally {
+      await act(async () => root.unmount());
+    }
+  });
+}
+
 test('unbound warning opens only the affected photo and restores the full preview explicitly or after reopening', async () => {
   for (const reason of [
     'NEURAL_GRID_SLOT_BINDING_REQUIRED',

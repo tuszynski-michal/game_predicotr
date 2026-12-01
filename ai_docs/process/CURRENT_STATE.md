@@ -115,6 +115,7 @@ Pozostałe plany z aktywnymi taskami zamknięto 2026-10-16 (TASK-1024): ich task
 
 ## Ostatnie 10 ukończonych tasków
 
+- **TASK-1287** — Dodawanie folderów do kolejki z ekranu importu — v1.7.712 — tasks/completed/1287-import-folder-queue-ui.md
 - **TASK-1286** — Pominięcie zdjęcia z korektą innego importu — v1.7.710 / `4d2c1219` — tasks/completed/1286-skip-foreign-geometry-source.md
 - **TASK-1285** — Podział zdjęć przy doszkoleniu Gang A1 — v1.7.708 / `45b34285` — tasks/completed/1285-gang-warm-start-photo-split.md
 - **TASK-1284** — Propozycje modelu w serii zdjęć — v1.7.706 / `1a04e973` — tasks/completed/1284-model-grid-review-series.md
@@ -124,4 +125,3 @@ Pozostałe plany z aktywnymi taskami zamknięto 2026-10-16 (TASK-1024): ich task
 - **TASK-1280** — Korekta planszy V3 bez wykrytej ramki — v1.7.698 / `4ddd5d80` — tasks/completed/1280-v3-missing-slot-review.md
 - **TASK-1265** — Partie podejrzanych siatek Mumii A2 — v1.7.697 / `315d0e97` — tasks/completed/1265-mumie-suspicious-batches.md
 - **TASK-1264** — Stałe dane prywatnego treningu siatek — v1.7.696 / `c4b78912` — tasks/completed/1264-grid-training-metadata-reads.md
-- **TASK-1263** — Zamknięcie zestawu prywatnego treningu — v1.7.695 / `9ca7cd80` — tasks/completed/1263-private-cohort-freeze.md

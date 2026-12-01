@@ -34,7 +34,7 @@ Dodać kolejne foldery do istniejącej kolejki preflightu i cięcia siatek podcz
 
 ## Outcome
 
-Commit: v1.7.712 (hash dopisuje kolejny commit).
+Commit: v1.7.712 / `4e20e65c8b2e2fc717ff0e9d428d10d5bb6d79fa`.
 
 ### Changed
 

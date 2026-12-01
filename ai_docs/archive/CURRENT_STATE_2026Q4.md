@@ -9,7 +9,7 @@ last_updated: 2026-10-16
 ### TASK-1287 — Dodawanie folderów do kolejki z ekranu importu (done)
 
 - Zadanie: `tasks/completed/1287-import-folder-queue-ui.md`.
-- Commit: **v1.7.712**.
+- Commit: **v1.7.712 / `4e20e65c8b2e2fc717ff0e9d428d10d5bb6d79fa`**.
 - Preflight, ponowienie i import blokują ponowne wysyłanie wyłącznie dla własnego folderu. Odbiór potwierdził trzy scenariusze z późną odpowiedzią. Wdrożenie Admina oczekuje.
 
 ### TASK-1286 — Pominięcie zdjęcia z korektą innego importu (done)

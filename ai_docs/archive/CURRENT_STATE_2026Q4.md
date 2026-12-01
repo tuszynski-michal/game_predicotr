@@ -9,7 +9,7 @@ last_updated: 2026-10-16
 ### TASK-1286 — Pominięcie zdjęcia z korektą innego importu (done)
 
 - Zadanie: `tasks/completed/1286-skip-foreign-geometry-source.md`.
-- Commit: **v1.7.710**.
+- Commit: **v1.7.710 / `4d2c121922f89b78fd91804006ef8c0943285d57`**.
 - Zdjęcie z ręcznym przypisaniem z innego stagingu trafia do raportu pominięć. Potwierdzono restart i przypadek zdjęcia 108253–108261 z Gang A1. Wdrożenie i ponowienie preflightu oczekują.
 
 ### TASK-1285 — Podział zdjęć przy doszkoleniu Gang A1 (done)

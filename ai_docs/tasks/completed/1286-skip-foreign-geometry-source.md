@@ -40,7 +40,7 @@ Gang A1, preflight cf037091, przerwał przygotowanie po 289 z 2819 zdjęć. Dla 
 
 ## Outcome
 
-Commit: v1.7.710 (hash dopisuje kolejny commit).
+Commit: v1.7.710 / `4d2c121922f89b78fd91804006ef8c0943285d57`.
 
 ### Changed
 

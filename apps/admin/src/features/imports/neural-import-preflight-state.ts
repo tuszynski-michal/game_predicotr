@@ -162,6 +162,8 @@ export function neuralUnboundReasonLabel(reasonCode: string): string {
     return 'wykrycia sieci nie pasują jednoznacznie do plansz z zakresu';
   if (reasonCode === 'NEURAL_GRID_SOURCE_TIME_LIMIT')
     return 'przekroczony czas analizy zdjęcia';
+  if (reasonCode === 'NEURAL_GRID_BINDING_OTHER_SELECTION')
+    return 'korekta przypisania plansz zapisana w innym imporcie';
   return reasonCode;
 }
 

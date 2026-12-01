@@ -337,5 +337,9 @@ test('unbound V3 sources block start until the exact count is confirmed (TASK-10
     neuralUnboundReasonLabel('NEURAL_GRID_SOURCE_TIME_LIMIT'),
     'przekroczony czas analizy zdjęcia',
   );
+  assert.equal(
+    neuralUnboundReasonLabel('NEURAL_GRID_BINDING_OTHER_SELECTION'),
+    'korekta przypisania plansz zapisana w innym imporcie',
+  );
   assert.equal(neuralUnboundReasonLabel('OTHER_CODE'), 'OTHER_CODE');
 });

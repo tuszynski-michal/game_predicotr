@@ -115,6 +115,7 @@ Pozostałe plany z aktywnymi taskami zamknięto 2026-10-16 (TASK-1024): ich task
 
 ## Ostatnie 10 ukończonych tasków
 
+- **TASK-1286** — Pominięcie zdjęcia z korektą innego importu — v1.7.710 — tasks/completed/1286-skip-foreign-geometry-source.md
 - **TASK-1285** — Podział zdjęć przy doszkoleniu Gang A1 — v1.7.708 / `45b34285` — tasks/completed/1285-gang-warm-start-photo-split.md
 - **TASK-1284** — Propozycje modelu w serii zdjęć — v1.7.706 / `1a04e973` — tasks/completed/1284-model-grid-review-series.md
 - **TASK-1283** — Podział pierwszego treningu Gang A1 — v1.7.704 / `62c8d687` — tasks/completed/1283-gang-first-training-photo-split.md
@@ -124,4 +125,3 @@ Pozostałe plany z aktywnymi taskami zamknięto 2026-10-16 (TASK-1024): ich task
 - **TASK-1265** — Partie podejrzanych siatek Mumii A2 — v1.7.697 / `315d0e97` — tasks/completed/1265-mumie-suspicious-batches.md
 - **TASK-1264** — Stałe dane prywatnego treningu siatek — v1.7.696 / `c4b78912` — tasks/completed/1264-grid-training-metadata-reads.md
 - **TASK-1263** — Zamknięcie zestawu prywatnego treningu — v1.7.695 / `9ca7cd80` — tasks/completed/1263-private-cohort-freeze.md
-- **TASK-1262** — Wersja odniesienia po korektach — v1.7.694 / `343ece9a` — tasks/completed/1262-assigned-grid-comparison.md

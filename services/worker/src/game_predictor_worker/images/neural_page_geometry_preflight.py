@@ -525,6 +525,36 @@ class NeuralPageGeometryPreflightHandler:
         width, height = int(rgb.shape[1]), int(rgb.shape[0])
         overrides = cast(Mapping[str, object], payload["pageGeometryOverrides"])
         override = overrides.get(original.checksum_sha256)
+        binding = override.get("neuralProposalBinding") if isinstance(override, Mapping) else None
+        selection_id = cast(str, payload["sourceSelectionId"])
+        binding_selection = (
+            binding.get("sourceSelectionId") if isinstance(binding, Mapping) else None
+        )
+        if (
+            isinstance(binding_selection, str)
+            and binding_selection
+            and binding_selection != selection_id
+        ):
+            # A game-wide checksum can find a saved assignment whose detection
+            # IDs belong to a different staging. Keep that assignment intact.
+            return {
+                "sourceRelativePath": original.source_relative_path,
+                "imageWidth": width,
+                "imageHeight": height,
+                "status": "slot_binding_required",
+                "reasonCode": "NEURAL_GRID_BINDING_OTHER_SELECTION",
+                "neuralProposal": build_neural_source_proposal(
+                    game_id=str(job.game_id),
+                    source_selection_id=selection_id,
+                    source_checksum_sha256=original.checksum_sha256,
+                    source_width=width,
+                    source_height=height,
+                    original_range=sequence,
+                    snapshot=snapshot,
+                    detections=[],
+                ),
+                "neuralProposalBinding": None,
+            }
         prior = previous.get(original.checksum_sha256)
         old_proposal = override.get("neuralProposal") if isinstance(override, Mapping) else None
         source_reason = NEURAL_GRID_REVIEW_REASON
@@ -667,7 +697,6 @@ class NeuralPageGeometryPreflightHandler:
                     "NEURAL_GRID_BINDING_STALE",
                     "The reused neural proposal belongs to different source or model pins.",
                 )
-        binding = override.get("neuralProposalBinding") if isinstance(override, Mapping) else None
         if binding is None:
             binding = associate_expected_slots(proposal)
         else:

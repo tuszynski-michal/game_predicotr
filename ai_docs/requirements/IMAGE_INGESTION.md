@@ -96,9 +96,12 @@ pozostaje oddzielną, wymagającą podglądu i potwierdzenia operacją TASK-1008
 
 Polityka wiązania się nie zmienia: import V3 materializuje tylko zdjęcia, których
 wykrycia sieci przypisano do plansz zakresu z nazwy pliku. Zdjęcie
-`slot_binding_required` (powód `NEURAL_GRID_SLOT_BINDING_REQUIRED` albo
-`NEURAL_GRID_SOURCE_TIME_LIMIT`) nie tworzy plansz, ale pominięcie nie jest już
-ciche:
+`slot_binding_required` nie tworzy plansz. Dotyczy braku jednoznacznego
+przypisania (`NEURAL_GRID_SLOT_BINDING_REQUIRED`), limitu czasu analizy
+(`NEURAL_GRID_SOURCE_TIME_LIMIT`) i korekty przypisania z innego stagingu
+(`NEURAL_GRID_BINDING_OTHER_SELECTION`). W ostatnim przypadku przygotowanie
+pomija analizę tego zdjęcia, zachowuje wcześniejszą korektę i przechodzi do
+kolejnego zdjęcia. Pominięcia w imporcie są jawne:
 
 - raport importu po ukończonym preflighcie V3 podaje liczbę takich zdjęć i liczbę
   plansz ich zakresów (bez zdjęć wykluczonych przez operatora); Admin pokazuje

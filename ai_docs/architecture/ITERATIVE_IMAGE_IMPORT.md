@@ -22,6 +22,12 @@ z ręcznym wiązaniem zachowują dotychczasowy wybór zamrożonej propozycji. Br
 zgodnego manifestu blokuje operację. Import/resume nie wywołują tego odświeżenia.
 Nie zmienia się kontrakt HTTP, OpenAPI, polityka kwalifikacji ani schemat bazy.
 
+Gdy korekta odczytana po checksumie zdjęcia zawiera wiązanie z innego
+`sourceSelectionId`, worker zapisuje w bieżącym checkpoincie wpis
+`slot_binding_required` z pustą propozycją i powodem
+`NEURAL_GRID_BINDING_OTHER_SELECTION`. Istniejący mechanizm pomijania
+nieprzypisanych źródeł wyłącza to zdjęcie z cięcia i uwzględnia je w raporcie.
+
 ## Gotowość nowej iteracji a historia publikacji — D-601
 
 `verified_publication_scope` weryfikuje immutable manifest, report checksum,

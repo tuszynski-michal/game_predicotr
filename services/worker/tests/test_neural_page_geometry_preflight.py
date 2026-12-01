@@ -4,6 +4,7 @@ import hashlib
 import json
 from dataclasses import replace
 from pathlib import Path
+from typing import Any, cast
 from uuid import uuid4
 
 import numpy as np
@@ -16,15 +17,20 @@ from game_predictor_api.domain.neural_grid_proposal import (
     NEURAL_GRID_PREFLIGHT_POLICY_VERSION,
     NeuralGridSnapshot,
     build_neural_source_binding,
+    proposal_checksum_sha256,
 )
+from game_predictor_api.storage.grid_engine_model_store import ManagedGridEngineModelStore
 from game_predictor_worker.geometry_core.bounded_runtime import GeometryRuntimeError
 from game_predictor_worker.geometry_core.inference import BoardDetection
 from game_predictor_worker.images.neural_page_geometry_preflight import (
     NeuralPageGeometryPreflightHandler,
     validate_neural_page_manifest,
 )
+from game_predictor_worker.images.neural_pending_geometry import bound_neural_originals
+from game_predictor_worker.images.neural_unbound_sources import record_neural_unbound_sources
 from game_predictor_worker.images.page_geometry_preflight import PageGeometryPreflightHandler
-from game_predictor_worker.jobs.runtime import JobHandlerError
+from game_predictor_worker.images.source_ingestion import ManagedOriginalStore
+from game_predictor_worker.jobs.runtime import JobExecutionContext, JobHandlerError
 from PIL import Image
 
 
@@ -194,6 +200,81 @@ def test_mixed_folder_is_durable_review_without_fabricated_binding(tmp_path: Pat
         replay.checkpoints[-1]["checkpoint_payload"]["geometry_manifest_checksum_sha256"]
         == context.checkpoints[-1]["checkpoint_payload"]["geometry_manifest_checksum_sha256"]
     )  # type: ignore[index]
+
+
+def test_foreign_binding_skips_photo_from_import_after_restart(tmp_path: Path) -> None:
+    job, checksums = job_fixture(tmp_path)
+    root = tmp_path / "artifacts"
+    staged = Path(str(job.input_payload["source_directory"]))
+    initial = Context()
+    models = cast(ManagedGridEngineModelStore, Models(root))
+    NeuralPageGeometryPreflightHandler(
+        artifact_root=root, runner=Runner([5, 5]), model_store=models
+    )(cast(JobExecutionContext, initial), job)
+    initial_entries = cast(dict[str, dict[str, Any]], result(root, initial)["entries"])
+    proposal = initial_entries[checksums[0]]["neuralProposal"]
+    foreign_proposal = {**proposal, "sourceSelectionId": str(uuid4())}
+    foreign_proposal["proposalChecksumSha256"] = proposal_checksum_sha256(foreign_proposal)
+    binding = build_neural_source_binding(
+        foreign_proposal,
+        confirmed_range=AttestedSequenceRange(start=101, end=105),
+        assignments=[
+            {"detectionId": item["detectionId"], "positionIndex": index}
+            for index, item in enumerate(foreign_proposal["detections"])
+        ],
+    )
+    job = create_job(
+        JobType.VALIDATE,
+        game_id=job.game_id,
+        input_payload={
+            **job.input_payload,
+            "page_geometry_overrides": {checksums[0]: {"neuralProposalBinding": binding}},
+        },
+    )
+
+    first_runner = Runner([5])
+    with pytest.raises(RuntimeError, match="lost checkpoint response"):
+        NeuralPageGeometryPreflightHandler(
+            artifact_root=root, runner=first_runner, model_store=models
+        )(cast(JobExecutionContext, Context(stop_after=1)), job)
+    assert first_runner.calls == 0
+
+    resumed = Context()
+    runner = Runner([5])
+    NeuralPageGeometryPreflightHandler(artifact_root=root, runner=runner, model_store=models)(
+        cast(JobExecutionContext, resumed), job
+    )
+    assert runner.calls == 1
+    manifest = result(root, resumed)
+    entries = cast(dict[str, dict[str, Any]], manifest["entries"])
+    skipped = entries[checksums[0]]
+    assert skipped["status"] == "slot_binding_required"
+    assert skipped["reasonCode"] == "NEURAL_GRID_BINDING_OTHER_SELECTION"
+    assert skipped["neuralProposalBinding"] is None
+    assert (
+        skipped["neuralProposal"]["sourceSelectionId"] == job.input_payload["source_selection_id"]
+    )
+    assert skipped["neuralProposal"]["detections"] == []
+    assert binding["sourceSelectionId"] == foreign_proposal["sourceSelectionId"]
+    assert manifest["skippedHumanResolvedSourceCount"] == 0
+
+    originals = (
+        ManagedOriginalStore(root).load_or_create_manifest(job, source_directory=staged).originals
+    )
+    accepted = bound_neural_originals(originals, entries)
+    assert [original.checksum_sha256 for original in accepted] == [checksums[1]]
+    checkpoint = cast(dict[str, str], resumed.checkpoints[-1]["checkpoint_payload"])
+    report = record_neural_unbound_sources(
+        root,
+        job_id=job.id,
+        page_geometry_manifest_checksum_sha256=checkpoint["geometry_manifest_checksum_sha256"],
+        originals=originals,
+        entries=entries,
+    )
+    assert report is not None
+    assert report["sourceCount"] == 1
+    assert report["attestedBoardCount"] == 5
+    assert report["reasonCounts"] == {"NEURAL_GRID_BINDING_OTHER_SELECTION": 1}
 
 
 def test_checkpoint_written_before_lost_response_survives_restart(tmp_path: Path) -> None:

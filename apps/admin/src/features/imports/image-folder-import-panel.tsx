@@ -2061,16 +2061,14 @@ export function ImageFolderImportPanel({
                             role="alert"
                           >
                             <p>
+                              Import pominie zdjęcia bez przypisania plansz.
+                              Liczba pomijanych zdjęć to{' '}
                               <strong>
                                 {neuralUnboundSourceCount.toLocaleString(
                                   'pl-PL',
-                                )}{' '}
-                                zdjęć nie ma przypisania plansz
-                              </strong>{' '}
-                              (status <code>slot_binding_required</code>):
-                              wykrycia sieci nie pasują jednoznacznie do plansz
-                              z zakresu w nazwie pliku. Import V3 pominie te
-                              zdjęcia — ich zakresy obejmują{' '}
+                                )}
+                              </strong>
+                              . Zakresy tych zdjęć obejmują{' '}
                               {(
                                 preflight.neuralUnboundAttestedBoardCount ?? 0
                               ).toLocaleString('pl-PL')}{' '}
